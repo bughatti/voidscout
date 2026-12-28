@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.37.38] — 2026-12-28
+
+- **Resize any Void box: hold Ctrl + Alt and roll the mouse wheel over it.** It grows or shrinks around its middle, keeps its size and its spot after a reload, and comes back to the same place when you shrink it again next to the edge of the screen. The plain mouse wheel stays the camera's.
+- The floating VoidScout icon resizes and keeps its size.
+- **The VoidHub window and its add-on list resize the same way.**
+
+## [0.37.37] — 2026-12-09
+
+- **WoW Forever, player tooltips, shorter:** the Boss kills and Last fight rows are gone (the Dungeons rows already show clears). Fights stays: it tells you whether a score stands on 3 fights or 400.
+
+## [0.37.36] — 2026-12-09
+
+- **WoW Forever, player tooltips, narrow now:** every fact is its own row, name on the left, number on the right: item level, the VoidScout score with its three best strengths, fights, boss kills and last fight under it, then PvP rank, honorable kills, and battlegrounds with the share won.
+
+## [0.37.35] — 2026-12-09
+
+- **WoW Forever, player tooltips:** raids and dungeons now show just the 3 a player has done most, one under the other: a short name on the left, how many times on the right.
+
+## [0.37.34] — 2026-12-09
+
+- **WoW Forever, player tooltips:** each line stays on one line now (the tooltip widens instead of breaking "Shaper's Terrace" in two), and the raid and dungeon lines list the top 4 with "+N more" after them. Fresh player data.
+
+## [0.37.33] — 2026-12-09
+
+- **WoW Forever: VoidScout on player tooltips.** Hover a player and the tooltip shows, from voidscout.io: their item level (read live when you hover, out of combat), raid and dungeon clears (from Blizzard's own boss-kill records), their VoidScout score with their best strengths, how many fights and boss kills it's based on, their PvP rank and honorable kills, and their battlegrounds played and won. It covers about 78,000 Forever players; the data updates with each VoidScout release. Players who opted out of voidscout.io are never shown.
+
 ## [0.37.32] — 2026-12-05
 
 - **VoidHub window, calendar pages (with VoidCalendar):** with "My time" on, events sit on their date in your time (a 12 AM raid showed a day late). The month view's "+N more" no longer hides under the third event. The Start page's next event shows its time, skips events that already started, and says "Running now" for holidays under way.

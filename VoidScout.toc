@@ -2,7 +2,7 @@
 ## Title: |cff00c7ffVoidScout|r
 ## Notes: Utility-aware applicant scoring for LFG premade groups
 ## Author: Vede
-## Version: 0.37.32
+## Version: 0.37.38
 ## SavedVariables: VoidScoutDB
 ## SavedVariablesPerCharacter: VoidScoutCharDB, VoidHubCharDB
 ## DefaultState: enabled
@@ -38,6 +38,9 @@ S2Probe.lua
 # WoW Forever: item levels + the Forever score card (retail's card counts only retail bosses).
 ForeverGear.lua [AllowLoadGameType camelot]
 ForeverCard.lua [AllowLoadGameType camelot]
+# WoW Forever: VoidScout lines on player tooltips (PvP rank, kills, battlegrounds, score), data from voidscout.io
+VoidScoutForeverBundle.lua [AllowLoadGameType camelot]
+ForeverTooltip.lua [AllowLoadGameType camelot]
 
 # Minimap button + shared VoidHub icon cluster.
 Minimap.lua

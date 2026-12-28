@@ -43,6 +43,7 @@ Every player seen in logged content is graded on eight plain-English axes, which
 - **Player tooltips** — achievement tier (CE/AOTC/KSM), gear, raid progress, M+ rating, top timed keys, Utility Score, and a Behavior line (interrupt percentile and kick count)
 - **Minimap button** — quick access; folds into the shared Void addon icon cluster
 - **WoW Forever: your score card** — left-click the minimap button: your VoidScout score from your own Forever boss fights, commitment, the axes, item level, average DPS, deaths, and the two things to work on. Drag it anywhere; it stays there
+- **WoW Forever: player tooltips** — hover a player: item level, raid and dungeon clears, VoidScout score and strengths, PvP rank, honorable kills and battlegrounds won, for about 78,000 Forever players (updated with each release; opted-out players never shown)
 
 ---
 

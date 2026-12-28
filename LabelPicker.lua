@@ -60,6 +60,7 @@ if not _G.__VoidBorderHook2 and hooksecurefunc and NineSliceUtil and NineSliceUt
         end
     end)
 end
+local _, ns = ...   -- ns.MoveSize (VoidMove.lua), for Ctrl + Alt + wheel (12-27)
 local mod = {}
 VoidScout.LabelPicker = mod
 
@@ -206,6 +207,13 @@ local function CreateIcon()
     icon:RegisterForDrag("LeftButton")
     icon:SetMovable(true)
 
+    -- Ctrl + Alt + mouse wheel resizes it (12-27): before its saved spot, so that lands where it was
+    if ns.MoveSize then
+        ns.MoveSize(icon, { db = function() return VoidScoutDB end, key = "icon", onSized = function(self)
+            local point, _, relPt, x, y = self:GetPoint()
+            VoidScoutDB.iconPos = { point = point, relTo = "UIParent", relPt = relPt, x = x, y = y }
+        end })
+    end
     -- Restore saved position
     icon:ClearAllPoints()
     local p = VoidScoutDB.iconPos
