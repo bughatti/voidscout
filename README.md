@@ -17,7 +17,7 @@ VoidScout has four parts. Each one has its own checkbox, and **a part that's off
 | **Scout** | Behavior-aware scores for players and groups in the Group Finder, your recorded fights | WoW Midnight · WoW Forever |
 | **Looking for group** | Every LFG chat post and Group Finder listing on one board | WoW Forever |
 | **Calendar** | The Void calendar: every event in your own time zone, with reminders | WoW Midnight · WoW Forever |
-| **Pug raids** | Pug raid lockouts, rosters and boss kills, and the leaders worth keeping | WoW Midnight |
+| **Pug raids** | Pug raid lockouts, rosters and boss kills, and the leaders worth keeping | WoW Midnight · WoW Forever |
 
 Turn parts on or off: the **Void** button by your minimap, **VoidScout**, **Parts...**, then reload. Each part keeps working the way its own addon did; the old addons' commands still work.
 
@@ -117,9 +117,9 @@ A Void calendar in place of Blizzard's, showing every event in your own time.
 
 ---
 
-## Pug raids (WoW Midnight)
+## Pug raids
 
-Records every Heroic and Mythic raid pug you join, so when the same group forms again next week you can reach the leader.
+Records every raid pug you join (Heroic and Mythic on Midnight; every raid on WoW Forever, where a raid locks you to that group for the week, or 3 days for Zul'Gurub and Ruins of Ahn'Qiraj), so when the same group forms again you can reach the leader.
 
 - **Captured by itself:** the raid and difficulty, the leader, the full roster with join and leave times, every boss kill, and when the lockout resets
 - **Contact details from chat:** Battle.net tags and Discord handles people post in raid, party or whispers
@@ -167,7 +167,7 @@ Records every Heroic and Mythic raid pug you join, so when the same group forms 
 ## Compatibility
 
 - **WoW Midnight** 12.1.5 (Season 2): Scout, Calendar, Pug raids
-- **WoW Forever**: Scout (records your Forever dungeon and raid fights, kept apart from retail), Looking for group, Calendar
+- **WoW Forever**: Scout (records your Forever dungeon and raid fights, kept apart from retail), Looking for group, Calendar, Pug raids
 - Standalone: nothing else required
 
 ---

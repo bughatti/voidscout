@@ -128,7 +128,7 @@ local ADDONS = {
     { name = "VoidRaidToolsReader", label = "VRT reader", group = 5, games = "r", cf = 1570328, icon = "Interface\\Icons\\INV_Scroll_05",
       desc = "Records boss events so Raid tools' alerts know what really happens." },
     -- part of VoidScout from VoidPug 1.0 (the stub; hostFrom): its state, version and switch are VoidScout's then (12-31)
-    { name = "VoidPug",        label = "Pug tracker",   group = 5, games = "r",  cf = 1544051, addon = "VoidScout", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
+    { name = "VoidPug",        label = "Pug tracker",   group = 5, games = "fr", cf = 1544051, addon = "VoidScout", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
       desc = "Pug raid lockouts, and never lose a good pug leader. Part of VoidScout." },
     -- not on CurseForge yet (cf = nil): listed only where it's installed
     { name = "VoidHonor",      label = "PvP rank",      group = 6, games = "f",  cf = 1835587,    icon = "Interface\\Icons\\INV_BannerPVP_02",
@@ -137,7 +137,7 @@ local ADDONS = {
     { name = "VoidBounty",     label = "Bounties",      group = 6, games = "f",  cf = 1798589, foldedInto = "VoidHonor", icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01",
       desc = "World PvP: enemy players nearby, who killed you, and bounty writs." },
     { name = "VoidScout",      label = "Scout",         group = 6, games = "fr", cf = 1586298, icon = "Interface\\Icons\\INV_Misc_Spyglass_02",
-      desc = "Player and group scores, the LFG board (WoW Forever), the Void calendar and pug raids (retail) in one addon (VoidScout 0.38). Turn each part on or off with Parts... in the Void minimap panel." },
+      desc = "Player and group scores, the LFG board (WoW Forever), the Void calendar and pug raids in one addon (VoidScout 0.38). Turn each part on or off with Parts... in the Void minimap panel." },
     -- part of VoidScout from VoidLFG 1.0 (the stub; hostFrom), 12-31
     { name = "VoidLFG",        label = "Group finder",  group = 6, games = "f",  cf = 1870933, addon = "VoidScout", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
       desc = "Every LFG post and Group Finder listing on one board, with where each player is. Part of VoidScout." },

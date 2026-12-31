@@ -310,6 +310,7 @@ end
 
 -- Is the difficulty at-or-above the minimum tracked level?
 local function MeetsDifficultyThreshold(diffName)
+    if VPT.FOREVER then return true end   -- every Forever raid locks you to the group (no Normal / Heroic / Mythic there)
     local cfg = VPT.GetDB().config
     local order = { Normal = 1, Heroic = 2, Mythic = 3, LFR = 0, Timewalking = 0 }
     local minLevel = order[cfg.minDifficultyToTrack or "Heroic"] or 2
@@ -442,7 +443,8 @@ local function RefreshCurrentLockout()
 
     -- Pull boss-kill list from saved-instance API (authoritative — survives logout).
     -- savedIdx was captured at the top of this function — don't re-call.
-    if savedIdx then
+    -- (the boss list call isn't in WoW Forever's UI code: guarded; kills are recorded from ENCOUNTER_END anyway)
+    if savedIdx and GetSavedInstanceEncounterInfo then
         local numEncounters = select(9, GetSavedInstanceInfo(savedIdx)) or 0
         for e = 1, numEncounters do
             local bossName, _, isKilled = GetSavedInstanceEncounterInfo(savedIdx, e)

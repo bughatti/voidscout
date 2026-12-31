@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.39.0 — 2026-12-31
+
+- **Pug raids works on WoW Forever.** A Forever raid locks you to the group that saved you (for the week; Zul'Gurub and Ruins of Ahn'Qiraj for 3 days), so Pug raids now records Forever raid pugs too: the leader, the roster, boss kills and when the lockout resets. Its window sorts them as 40, 20 and 10 Player. Turn it on: Void minimap button, VoidScout, Parts...
+- Retail Pug raids is unchanged.
+
 ## 0.38.0 — 2026-12-31
 
 - **One addon now: VoidScout brings together player and group scores, the LFG board (was VoidLFG), the Void calendar (was VoidCalendar) and the pug raid tracker (was VoidPug).** Updating any of the three installs VoidScout.

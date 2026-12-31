@@ -94,6 +94,19 @@ VPT.RAID_DIFFICULTY = {
     [17] = "LFR",          -- Looking for Raid
     [33] = "Timewalking",  -- Timewalking raid
 }
+VPT.FOREVER = (select(4, GetBuildInfo()) or 0) < 100000
+-- WoW Forever's raid difficulties (the game's Difficulty table, wowf 1.60.1.71619; 12-31): every Forever raid locks you to
+-- the group's instance, weekly (Molten Core, Blackwing Lair, AQ40, Naxxramas, Onyxia, Hyjal, Barrow Deeps) or for 3 days
+-- (Zul'Gurub, Ruins of Ahn'Qiraj). Added on Forever only: retail uses 9 too, for legacy 40-player raids (Sol 12-31).
+if VPT.FOREVER then
+    for id, name in pairs({ [9] = "40 Player", [186] = "40 Player",
+        [148] = "20 Player", [185] = "20 Player", [226] = "20 Player", [242] = "20 Player", [255] = "20 Player",
+        [197] = "10 Player", [243] = "10 Player", [256] = "10 Player" }) do
+        VPT.RAID_DIFFICULTY[id] = name
+    end
+end
+-- the window's difficulty chips, per game
+VPT.DIFF_ORDER = VPT.FOREVER and { "40 Player", "20 Player", "10 Player" } or { "Mythic", "Heroic", "Normal", "LFR" }
 
 ----------------------------------------------------------------------
 -- Utilities

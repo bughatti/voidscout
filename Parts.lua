@@ -7,7 +7,7 @@
 --   scout     scores in the Group Finder, fight recording, the voidscout.io consent (VoidScout's own)
 --   lfg       Looking for group: the LFG board (WoW Forever only)                            was VoidLFG
 --   calendar  the Void calendar, every event in your own time                                  was VoidCalendar
---   pug       pug raid lockouts and leaders (retail only)                                      was VoidPug
+--   pug       pug raid lockouts and leaders (retail and WoW Forever raids)                     was VoidPug
 --
 -- On / off is saved per character (VoidScoutCharDB.parts); a change takes a /reload. "## LoadSavedVariablesFirst: 1"
 -- (VoidScout.toc): the saved data is there before the files run, so the parts are decided here at file load.
@@ -33,8 +33,8 @@ M.PARTS = {
       desc = "Every LFG chat post and Group Finder listing on one board, with where each player is (WoW Forever)." },
     { key = "calendar", label = "Calendar", old = "VoidCalendar", icon = "Interface\\Icons\\INV_Misc_Note_03",
       desc = "The Void calendar: every event in your own time, with reminders." },
-    { key = "pug", label = "Pug raids", old = "VoidPug", retailOnly = true, icon = "Interface\\Icons\\INV_Misc_GroupLooking",
-      desc = "Pug raid lockouts, rosters and boss kills, and the leaders worth keeping (retail)." },
+    { key = "pug", label = "Pug raids", old = "VoidPug", icon = "Interface\\Icons\\INV_Misc_GroupLooking",
+      desc = "Pug raid lockouts, rosters and boss kills, and the leaders worth keeping." },
 }
 M.OLD_STUB = { VoidLFG = 1, VoidCalendar = 1, VoidPug = 1 }   -- from this version on the old addon is only a stub
 M.partRunning = {}   -- what runs this session (fixed at load: a change needs a reload)
@@ -308,7 +308,7 @@ if ns.allOff and not VoidScoutCharDB.partsNoticed then
         C_Timer.After(6, function()
             VoidScoutCharDB.partsNoticed = time and time() or true
             print("|cff00c7ffVoidScout|r: every part is off on this character. Turn on Scout, "
-                .. (M.forever and "Looking for group or the Calendar" or "the Calendar or Pug raids")
+                .. (M.forever and "Looking for group, the Calendar or Pug raids" or "the Calendar or Pug raids")
                 .. ": Void minimap button, VoidScout, Parts..., then reload.")
         end)
     end)

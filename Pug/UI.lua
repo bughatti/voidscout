@@ -84,6 +84,9 @@ local function ColorForDifficulty(diff)
     if diff == "Mythic" then return "|cFFFF7F00" end
     if diff == "Heroic" then return "|cFF0070DD" end
     if diff == "Normal" then return "|cFF1EFF00" end
+    if diff == "40 Player" then return "|cFFFF7F00" end   -- WoW Forever
+    if diff == "20 Player" then return "|cFF0070DD" end
+    if diff == "10 Player" then return "|cFF1EFF00" end
     return "|cFFAAAAAA"
 end
 
@@ -943,8 +946,11 @@ local function CreatePanel()
     f.searchBox = searchBox
 
     -- Difficulty filter — chips that toggle. Default: all on.
-    VPT._diffFilter = VPT._diffFilter or { Mythic = true, Heroic = true, Normal = true, LFR = true }
-    local diffOrder = { "Mythic", "Heroic", "Normal", "LFR" }
+    local diffOrder = VPT.DIFF_ORDER or { "Mythic", "Heroic", "Normal", "LFR" }   -- (WoW Forever: 40 / 20 / 10 Player)
+    if not VPT._diffFilter then
+        VPT._diffFilter = {}
+        for _, d in ipairs(diffOrder) do VPT._diffFilter[d] = true end
+    end
     local prev = nil
     for _, d in ipairs(diffOrder) do
         local chip = CreateFrame("Button", nil, filterBar, "BackdropTemplate")
@@ -1156,7 +1162,7 @@ function mod:Refresh()
         else
             child._emptyText:SetText(
                 "No tracked pug lockouts yet.\n\n" ..
-                C_DIM .. "Join a Heroic or Mythic raid and it will appear here automatically.|r")
+                C_DIM .. (VPT.FOREVER and "Join a raid pug and it will appear here automatically." or "Join a Heroic or Mythic raid and it will appear here automatically.") .. "|r")
         end
         child._emptyText:Show()
     elseif child._emptyText then

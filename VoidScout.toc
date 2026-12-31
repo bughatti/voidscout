@@ -2,7 +2,7 @@
 ## Title: |cff00c7ffVoidScout|r
 ## Notes: Scores for players and groups in the Group Finder and your recorded fights (voidscout.io), the LFG board (WoW Forever) and Watch Finder (retail), the Void calendar in your own time, and pug raid lockouts. Each part can be turned off.
 ## Author: Vede
-## Version: 0.38.0
+## Version: 0.39.0
 ## SavedVariables: VoidScoutDB, VoidScoutLFGDB, VoidScoutCalendarDB, VoidScoutCalendarLog, VoidScoutPugDB
 ## SavedVariablesPerCharacter: VoidScoutCharDB, VoidHubCharDB, VoidScoutLFGCharDB, VoidScoutCalendarCharDB, VoidScoutPugCharDB
 ## OptionalDeps: VoidLFG, VoidCalendar, VoidPug, VoidUI, Blizzard_Calendar
@@ -72,15 +72,15 @@ Calendar\Minimap.lua
 Calendar\Reminders.lua
 Calendar\Logger.lua
 
-# Pug raids (was the VoidPug addon until VoidScout 0.38; retail only): every Pug\*.lua stands down while the part is off.
+# Pug raids (was the VoidPug addon until VoidScout 0.38; WoW Forever too from 0.39): every Pug\*.lua stands down while the part is off.
 # After the Calendar: CalendarPlugin.lua adds its button to the calendar's event window.
-Pug\Core.lua [ExcludeLoadGameType camelot]
-Pug\Events.lua [ExcludeLoadGameType camelot]
-Pug\Sync.lua [ExcludeLoadGameType camelot]
-Pug\LFGHook.lua [ExcludeLoadGameType camelot]
-Pug\UI.lua [ExcludeLoadGameType camelot]
-Pug\Minimap.lua [ExcludeLoadGameType camelot]
-Pug\CalendarPlugin.lua [ExcludeLoadGameType camelot]
+Pug\Core.lua
+Pug\Events.lua
+Pug\Sync.lua
+Pug\LFGHook.lua
+Pug\UI.lua
+Pug\Minimap.lua
+Pug\CalendarPlugin.lua
 
 # Minimap button + shared VoidHub icon cluster.
 Minimap.lua
