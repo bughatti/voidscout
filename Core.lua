@@ -13,6 +13,8 @@
 --   M4: composition gap meter
 ----------------------------------------------------------------------
 
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 VoidScout = VoidScout or {}
 
 -- Settings are per character (CharSettings.lua); scores, runs, scans and

@@ -10,6 +10,8 @@
 -- (raw.ilvl), so a known item level builds up from the runs you do.
 -- API: VoidScout.ForeverGear.Get(key) -> ilvl, at   (key = "First-Surname")
 --      VoidScout.ForeverGear.KeyOf(unit), .OnUpdate(fn(key)), .Want(unit)
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 if (select(4, GetBuildInfo()) or 0) >= 100000 then return end
 
 local G = {}

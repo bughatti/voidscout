@@ -40,6 +40,8 @@
 -- typed-slash-first UX (see feedback-no-typed-slash-commands memory).
 ----------------------------------------------------------------------
 
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 local _, ns = ...   -- ns.Move (VoidMove.lua)
 local CONSENT_VERSION = 3  -- version stamped on NEW choices (current dialog text)
 -- Re-prompt ONLY when the stored choice predates a genuinely new DATA CATEGORY --

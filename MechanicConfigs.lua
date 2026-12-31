@@ -18,6 +18,8 @@
 --   Random kicks/dispels of non-mechanic spells = ignored
 ----------------------------------------------------------------------
 
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 VoidScout = VoidScout or {}
 VoidScout.MechanicConfigs = {}
 local M = VoidScout.MechanicConfigs

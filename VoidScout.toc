@@ -1,10 +1,12 @@
 ## Interface: 120105, 16001
 ## Title: |cff00c7ffVoidScout|r
-## Notes: Utility-aware applicant scoring for LFG premade groups
+## Notes: Scores for players and groups in the Group Finder and your recorded fights (voidscout.io), the LFG board (WoW Forever) and Watch Finder (retail), the Void calendar in your own time, and pug raid lockouts. Each part can be turned off.
 ## Author: Vede
-## Version: 0.37.39
-## SavedVariables: VoidScoutDB
-## SavedVariablesPerCharacter: VoidScoutCharDB, VoidHubCharDB
+## Version: 0.38.0
+## SavedVariables: VoidScoutDB, VoidScoutLFGDB, VoidScoutCalendarDB, VoidScoutCalendarLog, VoidScoutPugDB
+## SavedVariablesPerCharacter: VoidScoutCharDB, VoidHubCharDB, VoidScoutLFGCharDB, VoidScoutCalendarCharDB, VoidScoutPugCharDB
+## OptionalDeps: VoidLFG, VoidCalendar, VoidPug, VoidUI, Blizzard_Calendar
+## LoadSavedVariablesFirst: 1
 ## DefaultState: enabled
 ## IconTexture: Interface\Icons\INV_Misc_Spyglass_03
 
@@ -15,6 +17,9 @@ CharSettings.lua
 Libs\VoidLib\VoidLib.lua
 Libs\VoidLib\Secrets.lua
 Libs\VoidLib\Logger.lua
+
+# which parts run (Scout, Looking for group, Calendar, Pug raids): decided here at file load, read by every part's first line
+Parts.lua
 
 # Consent dialog must load BEFORE any module that calls
 # VoidScout_IsUploadAllowed() (FightRecorder, PlayerScan).
@@ -42,6 +47,40 @@ ForeverCard.lua [AllowLoadGameType camelot]
 # WoW Forever: VoidScout lines on player tooltips (PvP rank, kills, battlegrounds, score), data from voidscout.io
 VoidScoutForeverBundle.lua [AllowLoadGameType camelot]
 ForeverTooltip.lua [AllowLoadGameType camelot]
+
+# Looking for group (was the VoidLFG addon until VoidScout 0.38; WoW Forever only): every LFG\*.lua stands down while
+# the part is off. The LFG board: chat LFG posts + the vanilla-style Group Finder in one list. (VoidLFG's retail Watch
+# Finder is parked outside the addon, the user 12-31: "just disable the watchfinder for now": _parked\WatchFinder.)
+LFG\Forever\Data.lua [AllowLoadGameType camelot]
+LFG\Forever\Parse.lua [AllowLoadGameType camelot]
+LFG\Forever\Board.lua [AllowLoadGameType camelot]
+LFG\Forever\ListMe.lua [AllowLoadGameType camelot]
+LFG\Forever\Replies.lua [AllowLoadGameType camelot]
+
+# Calendar (was the VoidCalendar addon until VoidScout 0.38): every Calendar\*.lua stands down while the part is off.
+Calendar\Core.lua
+Calendar\RealmData.lua
+Calendar\TimeUtil.lua
+Calendar\Events.lua
+Calendar\EventStore.lua
+Calendar\ContextMenu.lua
+Calendar\Calendar.lua
+Calendar\EventDetail.lua
+Calendar\EventCreate.lua
+Calendar\Hooks.lua
+Calendar\Minimap.lua
+Calendar\Reminders.lua
+Calendar\Logger.lua
+
+# Pug raids (was the VoidPug addon until VoidScout 0.38; retail only): every Pug\*.lua stands down while the part is off.
+# After the Calendar: CalendarPlugin.lua adds its button to the calendar's event window.
+Pug\Core.lua [ExcludeLoadGameType camelot]
+Pug\Events.lua [ExcludeLoadGameType camelot]
+Pug\Sync.lua [ExcludeLoadGameType camelot]
+Pug\LFGHook.lua [ExcludeLoadGameType camelot]
+Pug\UI.lua [ExcludeLoadGameType camelot]
+Pug\Minimap.lua [ExcludeLoadGameType camelot]
+Pug\CalendarPlugin.lua [ExcludeLoadGameType camelot]
 
 # Minimap button + shared VoidHub icon cluster.
 Minimap.lua

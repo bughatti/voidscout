@@ -1,4 +1,6 @@
 -- 12.1.5 (and WoW Forever) removed the old global item functions; use C_Item's.
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local GetItemStats = (C_Item and C_Item.GetItemStats) or GetItemStats
 -- Spec globals only exist with deprecation fallbacks loaded; use C_SpecializationInfo.

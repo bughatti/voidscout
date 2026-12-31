@@ -18,6 +18,8 @@
 --   - GROUP_ROSTER_UPDATE (members change in preflight)
 ----------------------------------------------------------------------
 
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 VoidScout = VoidScout or {}
 local mod = {}
 VoidScout.PreflightDetector = mod

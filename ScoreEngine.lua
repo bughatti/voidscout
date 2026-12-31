@@ -20,6 +20,8 @@
 -- DamageMeterOverrideType.RedirectSourceToOwner) — no manual pet tracking needed.
 ----------------------------------------------------------------------
 
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 VoidScout = VoidScout or {}
 VoidScout.ScoreEngine = {}
 

@@ -15,6 +15,8 @@
 -- "Name-Surname", as UnitName gives them. A hidden (secret) name, e.g. in a battleground, is skipped.
 -- VoidScoutDB.foreverTooltip = false turns it off.
 ----------------------------------------------------------------------
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 if (select(4, GetBuildInfo()) or 0) >= 100000 then return end   -- WoW Forever only
 
 local function secret(v) return issecretvalue and issecretvalue(v) end

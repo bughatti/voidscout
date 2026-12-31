@@ -10,6 +10,8 @@
 --      VoidScout.ForeverCard:ShowFor(name, anchor)  (docked beside anchor; hover card)
 --      VoidScout.ForeverCard:HideFor()
 --      VoidScout.ForeverCard:ToggleMine()           (your card, movable, kept where you leave it)
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 if (select(4, GetBuildInfo()) or 0) >= 100000 then return end
 
 local _, ns = ...

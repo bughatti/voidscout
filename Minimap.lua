@@ -10,6 +10,8 @@
 --   Left  -> open the LFG side panel preview (same as /vs show)
 --   Right -> open the consent dialog (same as /vs consent)
 ----------------------------------------------------------------------
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part is off (its button opens Scout screens)
 local btn
 
 local function PositionButton(b)

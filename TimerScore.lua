@@ -16,6 +16,8 @@
 -- Phase 3: personal history modifier from our own captured data.
 ----------------------------------------------------------------------
 
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 VoidScout = VoidScout or {}
 VoidScout.TimerScore = {}
 local TS = VoidScout.TimerScore

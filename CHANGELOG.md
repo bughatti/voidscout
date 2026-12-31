@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.38.0 — 2026-12-31
+
+- **One addon now: VoidScout brings together player and group scores, the LFG board (was VoidLFG), the Void calendar (was VoidCalendar) and the pug raid tracker (was VoidPug).** Updating any of the three installs VoidScout.
+- **Use only what you want:** four parts (Scout, Looking for group, Calendar, Pug raids), each with its own checkbox: Void minimap button, VoidScout, Parts..., then reload. A part that's off runs nothing at all.
+- **Your data moves over by itself:** LFG board settings, calendar events and reminders, pug lockouts and leaders, the first time VoidScout loads. Each character's own settings move when it logs in.
+- **Coming from the old addons:** the parts you used are already on. A fresh install starts with every part off and says once where to turn them on.
+- **Looking for group is WoW Forever only.** VoidLFG's retail Watch Finder is switched off for now.
+- **One entry in the Void minimap panel**, named by the parts you run, with a line for each part.
+
 ## [0.37.39] — 2026-12-30
 
 - Thin borders and rounded edges no longer get cut off or vanish at some screen sizes, and every Void window has the same rounded Void look.

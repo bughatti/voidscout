@@ -89,7 +89,7 @@ do
     -- 5: VoidCheatSheet is retail only (its WoW Forever sheets are in VoidDungeon, 2026-11-15): left
     --    out on WoW Forever again
     -- 7: right-click on the hub button opens the VoidHub window (Libs\VoidHub), Shift+right-click the older panel
-    local QUICK_VERSION = 12   -- 12 (2026-12-30): an addon's launcher can name its row (launcher.label: VoidLayer names the parts that run); 11 (2026-12-26): VoidMap is "Map & quests" with its parts under it (World map, Quest guide, GPS), like VoidBars; 10 (2026-12-21): an addon's parts as lines under it (launcher.parts: VoidBars' five), and the old separate entries they replace hidden; 9 (2026-12-21): the VoidBars merge's names (Bars & combat, Rotation key, Party & raid frames); 8 (2026-12-11): VoidCraft in the Professions group
+    local QUICK_VERSION = 13   -- 13 (2026-12-31): the VoidScout grouping (Looking for group, Calendar, Pug raids are VoidScout parts); 12 (2026-12-30): an addon's launcher can name its row (launcher.label: VoidLayer names the parts that run); 11 (2026-12-26): VoidMap is "Map & quests" with its parts under it (World map, Quest guide, GPS), like VoidBars; 10 (2026-12-21): an addon's parts as lines under it (launcher.parts: VoidBars' five), and the old separate entries they replace hidden; 9 (2026-12-21): the VoidBars merge's names (Bars & combat, Rotation key, Party & raid frames); 8 (2026-12-11): VoidCraft in the Professions group
     if (_G.__VoidQuickVersion or 0) < QUICK_VERSION then
         _G.__VoidQuickVersion = QUICK_VERSION
         local Q = {}
@@ -558,7 +558,7 @@ local KNOWN_VOID_ADDONS = {
     { name = "VoidBars",       label = "Action Bars",       public = true, desc = "Action bars with smart Consumables, Travel and Professions bars, profiles and layout presets." },
     { name = "VoidHonor",      label = "PvP Rank",          public = true, desc = "WoW Forever PvP: your rank and this week's Rank Points cap, Field of Honor weeklies, what every battleground gave, and world PvP enemy alerts." },
     { name = "VoidBounty",     label = "Bounties",          desc = "Now part of VoidHonor (its Bounties part): enemy players nearby, the players who killed you, and writs paid in vendor goods." },
-    { name = "VoidCalendar",   label = "Calendar",         public = true, desc = "A Void-themed calendar replacement that shows every event in your own time zone." },
+    { name = "VoidCalendar",   label = "Calendar",         public = true, desc = "Now part of VoidScout (its Calendar part): the Void calendar, every event in your own time zone, with reminders." },
     { name = "VoidChat",       label = "Chat",              public = true, desc = "A cleaner chat window: tabs you can edit, copy any line, search, see who looted what, and Void addon lines in their own tab." },
     { name = "VoidCraft",      label = "Crafting",          desc = "Now part of VoidBags: crafting between two players, who offers crafting in Trade chat, and every recipe you know." },
     { name = "VoidCheatSheet", label = "Cheat Sheets",      public = true, desc = "In-game cheat sheets for every Midnight raid, the full Mythic+ pool, and delve bosses, auto-pops on pull." },
@@ -570,15 +570,15 @@ local KNOWN_VOID_ADDONS = {
     { name = "VoidGear",       label = "Gear Planner",      public = true, desc = "What the top Mythic+ players of your spec wear, your upgrades, and where your crests should go." },
     { name = "VoidGPS",        label = "GPS",               public = true, desc = "Now part of VoidMap (its GPS part): type where you want to go, a route along walked paths, flight paths and zeppelins, through zones." },
     { name = "VoidLayer",      label = "Layers, gathering & treasures", public = true, desc = "Layers (WoW Forever): your layer and one-click hops. Gathering: herb, ore and skinning spots, shared. Treasures & camps: rares and treasures up right now. Use only the parts you want." },
-    { name = "VoidLFG",        label = "Group Finder",      public = true, desc = "WoW Forever: every player looking for a group in one list: LFG chat and the Group Finder together, with where each player is and groups in every language." },
+    { name = "VoidLFG",        label = "Group Finder",      public = true, desc = "Now part of VoidScout (its Looking for group part): on WoW Forever every player looking for a group in one list, LFG chat and the Group Finder together." },
     { name = "VoidMap",        label = "World Map",         public = true, desc = "The world map in a window of its own with your quests beside it, plus a dungeon guide: boss tips for your role, loot and Mythic+ on retail; maps, quests and loot on WoW Forever." },
     { name = "VoidPlates",     label = "Nameplates",        public = true, desc = "Clean, readable enemy nameplates: who is casting, what to kick and who it is aimed at." },
     { name = "VoidProf",       label = "Professions",       public = true, desc = "Now part of VoidBags (its Professions part): what to spend profession knowledge on, this week's knowledge sources, and the cheapest way to level." },
-    { name = "VoidPug",        label = "Pug Tracker",       public = true, desc = "Track pug raid lockouts automatically, never lose contact with a good pug leader." },
+    { name = "VoidPug",        label = "Pug Tracker",       public = true, desc = "Now part of VoidScout (its Pug raids part): pug raid lockouts tracked automatically, and the pug leaders worth keeping." },
     { name = "VoidQuest",      label = "Quests",            public = true, desc = "Now part of VoidMap (its Quest guide part): your campaign, your zone, and the quest nearest to you, on retail and WoW Forever." },
     { name = "VoidRaidTools",  label = "Raid Tools",        public = true, desc = "A complement to DBM and BigWigs that handles the parts they leave to you: kick rotation, tank swaps, boss helpers." },
     { name = "VoidRaidToolsReader", label = "VRT Reader",   public = true, desc = "The required companion to VoidRaidTools. Records boss events so its alerts know what really happens in each fight." },
-    { name = "VoidScout",      label = "Scout",             public = true, desc = "Behavior-aware player and group scoring for the Premade Groups finder." },
+    { name = "VoidScout",      label = "Scout",             public = true, desc = "Group finding in one addon: player and group scores, the LFG board, the Void calendar and pug raid tracking. Each part can be turned off." },
     { name = "VoidSequencer",  label = "Sequencer",         public = true, desc = "One-button rotations and recommended talent builds for every spec, with a single-target / AoE switch." },
     { name = "VoidSweep",      label = "Map Radar",         public = true, desc = "Now part of VoidLayer (its Treasures & camps part): rares, world bosses, treasures and lore that are up right now." },
     { name = "VoidTank",       label = "Tank Tools",        desc = "Tank-swap alerts and threat tracking." },

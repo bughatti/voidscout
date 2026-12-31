@@ -9,4 +9,6 @@
 --
 -- Default stub: cache is empty until the sync script populates it.
 
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 VoidScoutCache = nil

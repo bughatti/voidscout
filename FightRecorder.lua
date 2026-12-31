@@ -22,6 +22,8 @@
 -- For now, entries just accumulate locally for the player's own review.
 ----------------------------------------------------------------------
 
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 local mod = {}
 VoidScout.FightRecorder = mod
 

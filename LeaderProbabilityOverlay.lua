@@ -12,6 +12,8 @@
 -- accurate (axes-aware). For now: spec+ilvl+Murlok class baseline.
 ----------------------------------------------------------------------
 
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 VoidScout = VoidScout or {}
 local mod = {}
 VoidScout.LeaderProbabilityOverlay = mod

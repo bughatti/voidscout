@@ -13,6 +13,8 @@
 -- Blizzard's NineSliceUtil.DisableSharpening, so a 1 px line always covers a pixel. It also
 -- moves the border 1/8 px up-left: a side sitting exactly on a pixel's middle (a box centred
 -- in an odd-width window) covered no pixel and vanished (2026-11-12).
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 local function VoidPX()
     local s = UIParent and UIParent:GetEffectiveScale()
     if s and s > 0 and PixelUtil and PixelUtil.GetPixelToUIUnitFactor then return PixelUtil.GetPixelToUIUnitFactor() / s end

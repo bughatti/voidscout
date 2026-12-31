@@ -11,6 +11,8 @@
 -- After we identify which signal works, the main code can use it.
 ----------------------------------------------------------------------
 
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 VoidScout = VoidScout or {}
 local mod = {}
 VoidScout.LFGFieldScanner = mod

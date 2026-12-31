@@ -17,6 +17,8 @@
 -- Trash casts aren't in DBC. Observed-cast discovery is the only path.
 ----------------------------------------------------------------------
 
+local _, scoutNS = ...
+if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 local _, ns = ...   -- ns.Move (VoidMove.lua)
 VoidScout = VoidScout or {}
 local mod = {}
