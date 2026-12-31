@@ -110,11 +110,11 @@ local function OnUnitTooltip(tt)
     shownKey, shownUnit = key, unit
     local lines = Lines(key)
     if not lines then return end
-    tt:AddLine(" ")
-    tt:AddLine(PURPLE .. "VoidScout|r")
+    VoidTipLines.Add(tt, " ")
+    VoidTipLines.Add(tt, PURPLE .. "VoidScout|r")
     -- no wrap: one line per fact (wrapped, "Shaper's Terrace" broke over two lines; the user 12-09)
     for _, l in ipairs(lines) do
-        if type(l) == "table" then tt:AddDoubleLine(l[1], l[2], 1, 1, 1, 1, 1, 1) else tt:AddLine(l, 1, 1, 1, false) end
+        if type(l) == "table" then tt:AddDoubleLine(l[1], l[2], 1, 1, 1, 1, 1, 1) else VoidTipLines.Add(tt, l, 1, 1, 1, false) end
     end
     tt:Show()
 end

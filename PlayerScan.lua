@@ -1026,10 +1026,10 @@ local function AppendLinesForPlayer(tooltip, p, bundled)
 
     if #lines == 0 then return false end
 
-    tooltip:AddLine(" ")
-    tooltip:AddLine("|cffa335eeVoidScout|r")
+    VoidTipLines.Add(tooltip, " ")
+    VoidTipLines.Add(tooltip, "|cffa335eeVoidScout|r")
     for _, line in ipairs(lines) do
-        tooltip:AddLine(line, 1, 1, 1, true)
+        VoidTipLines.Add(tooltip, line, 1, 1, 1, true)
     end
     return true
 end
