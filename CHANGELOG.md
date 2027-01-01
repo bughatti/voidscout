@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.40.1 — 2027-01-01
+
+- **Hide the Void hub button if you like:** Alt + click it. To bring it back, type `/vhub button` (on WoW Forever, `/vhub` opens the hub window, which has a Show minimap button switch at the top).
+- **Minimap button collectors** such as MinimapButtonButton now pick up the Void hub button by themselves.
+- The hub button no longer runs anything every frame; it only follows the mouse while you drag it.
+
 ## 0.40.0 — 2026-12-31
 
 - **Far less memory:** about 64 MB instead of 260 MB on retail, and 37 MB instead of 90 MB on WoW Forever. The player scores that ship with the addon are only unpacked for the player you look at, and players you haven't seen for 30 days are forgotten. Scores, tooltips and the LFG panel show exactly what they did.

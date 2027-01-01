@@ -89,7 +89,7 @@ do
     -- 5: VoidCheatSheet is retail only (its WoW Forever sheets are in VoidDungeon, 2026-11-15): left
     --    out on WoW Forever again
     -- 7: right-click on the hub button opens the VoidHub window (Libs\VoidHub), Shift+right-click the older panel
-    local QUICK_VERSION = 15   -- 15 (2026-12-31): the hub laid out by the six groupings (held since 12-26 until the last grouping was combined): one category per grouping (Questing and travel = VoidMap, Layers and gathering = VoidLayer, Bags gold and professions = VoidBags, Combat = VoidBars, PvP = VoidHonor, Groups and raids = VoidScout); a replaced addon's switches move under its host; Shift+right-click opens the newest addon list; 14 (2026-12-31): Cheat sheets are a line under VoidMap on retail; 13 (2026-12-31): the VoidScout grouping (Looking for group, Calendar, Pug raids are VoidScout parts); 12 (2026-12-30): an addon's launcher can name its row (launcher.label: VoidLayer names the parts that run); 11 (2026-12-26): VoidMap is "Map & quests" with its parts under it (World map, Quest guide, GPS), like VoidBars; 10 (2026-12-21): an addon's parts as lines under it (launcher.parts: VoidBars' five), and the old separate entries they replace hidden; 9 (2026-12-21): the VoidBars merge's names (Bars & combat, Rotation key, Party & raid frames); 8 (2026-12-11): VoidCraft in the Professions group
+    local QUICK_VERSION = 16   -- 16 (2026-12-31): Alt + click on the hub button hides it (a player asked 12-22); 15 (2026-12-31): the hub laid out by the six groupings (held since 12-26 until the last grouping was combined): one category per grouping (Questing and travel = VoidMap, Layers and gathering = VoidLayer, Bags gold and professions = VoidBags, Combat = VoidBars, PvP = VoidHonor, Groups and raids = VoidScout); a replaced addon's switches move under its host; Shift+right-click opens the newest addon list; 14 (2026-12-31): Cheat sheets are a line under VoidMap on retail; 13 (2026-12-31): the VoidScout grouping (Looking for group, Calendar, Pug raids are VoidScout parts); 12 (2026-12-30): an addon's launcher can name its row (launcher.label: VoidLayer names the parts that run); 11 (2026-12-26): VoidMap is "Map & quests" with its parts under it (World map, Quest guide, GPS), like VoidBars; 10 (2026-12-21): an addon's parts as lines under it (launcher.parts: VoidBars' five), and the old separate entries they replace hidden; 9 (2026-12-21): the VoidBars merge's names (Bars & combat, Rotation key, Party & raid frames); 8 (2026-12-11): VoidCraft in the Professions group
     if (_G.__VoidQuickVersion or 0) < QUICK_VERSION then
         _G.__VoidQuickVersion = QUICK_VERSION
         local Q = {}
@@ -502,11 +502,16 @@ do
         -- take over the hub button's left click (made by whichever bundle copy won its election)
         function Q.Install()
             local hub = _G.VoidHubMinimapBtn
-            if not hub or Q.hooked then return hub ~= nil end
+            if not hub or Q.hooked then return hub ~= nil and Q.hooked end
+            if not hub:GetScript("OnClick") then return false end   -- (made at load since 12-31, set up at login: wait)
             Q.hooked = true
             local orig = hub:GetScript("OnClick")
             hub:SetScript("OnClick", function(self, button)
-                if button == "LeftButton" then
+                if IsAltKeyDown() and _G.VoidHub_SetButtonShown then
+                    _G.VoidHub_SetButtonShown(false)
+                    Q.Hide()
+                    print(_G.VoidHub_HiddenNote())
+                elseif button == "LeftButton" then
                     if _G.VoidHubPopup then _G.VoidHubPopup:Hide() end   -- the old icon ring, never again
                     Q.Toggle()
                 elseif button == "RightButton" and _G.VoidHub_Toggle and not IsShiftKeyDown() then
@@ -1222,12 +1227,46 @@ end
 ----------------------------------------------------------------------
 -- Hub button on minimap
 ----------------------------------------------------------------------
-local function CreateHubButton()
-    if hubBtn then return end
-    if _G.VoidHubMinimapBtn then return end   -- another addon's bundle already created it
-    if not Minimap then return end
+-- The button is claimed when this file loads (2026-12-31), before any copy's login timer: older copies create it at
+-- PLAYER_LOGIN + 0.5 s only if _G.VoidHubMinimapBtn is free, so they stand down. Its name ends in "MinimapButton" so
+-- button collectors pick it up (MinimapButtonButton collects names with MinimapButton / MinimapIcon / LibDBIcon10_;
+-- a player asked on Discord 12-27); the old name stays an alias for the copies that look it up.
+local hubBtnMine, hubBtnSetUp = false, false
+if not _G.VoidHubMinimapBtn and Minimap then
+    hubBtn = CreateFrame("Button", "VoidHubMinimapButton", Minimap)
+    hubBtn:Hide()   -- shown at login (unless the player hid it)
+    _G.VoidHubMinimapBtn = hubBtn
+    hubBtnMine = true
+end
 
-    hubBtn = CreateFrame("Button", "VoidHubMinimapBtn", Minimap)
+-- Show or hide the hub button (per character: VoidHubCharDB.hideButton). A player asked 12-22 to remove it; Alt+click
+-- hides it, the VoidHub window's "Minimap button" switch and /vhub button bring it back. The newest copy's wins.
+do
+    local API_VERSION = 1
+    if (_G.__VoidHubButtonAPI or 0) < API_VERSION then
+        _G.__VoidHubButtonAPI = API_VERSION
+        _G.VoidHub_SetButtonShown = function(on)
+            VoidHubCharDB = VoidHubCharDB or {}
+            VoidHubCharDB.hideButton = (not on) and true or nil
+            local b = _G.VoidHubMinimapBtn
+            if b and b.SetShown then b:SetShown(on and true or false) end
+        end
+        _G.VoidHub_ButtonShown = function()
+            return not (VoidHubCharDB and VoidHubCharDB.hideButton)
+        end
+        -- how to get it back: the VoidHub window where there is one (WoW Forever), else /vhub button (retail)
+        _G.VoidHub_HiddenNote = function()
+            if _G.VoidHub_Toggle then
+                return "|cff8fd6ff[VoidHub]|r Minimap button hidden. To bring it back: type |cff8fd6ff/vhub|r and click \"Show minimap button\" at the top of the window."
+            end
+            return "|cff8fd6ff[VoidHub]|r Minimap button hidden. To bring it back: type |cff8fd6ff/vhub button|r."
+        end
+    end
+end
+
+local function CreateHubButton()
+    if not (hubBtnMine and hubBtn) or hubBtnSetUp then return end   -- another copy made it (and sets it up)
+    hubBtnSetUp = true
     hubBtn:SetSize(28, 28)
     hubBtn:SetFrameStrata("MEDIUM")
     hubBtn:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 11)
@@ -1247,6 +1286,11 @@ local function CreateHubButton()
     -- Right-click = the VoidHub window (Libs\VoidHub, in every Void addon since 2026-11-25); Shift+right-click = the
     -- older panel (all Void addons + copy settings from another character). A copy without the window: the panel.
     hubBtn:SetScript("OnClick", function(_, button)
+        if IsAltKeyDown() then
+            _G.VoidHub_SetButtonShown(false)
+            print(_G.VoidHub_HiddenNote())
+            return
+        end
         if button == "RightButton" then
             if _G.VoidHub_Toggle and not IsShiftKeyDown() then _G.VoidHub_Toggle() else ToggleInfo() end
         else
@@ -1264,6 +1308,7 @@ local function CreateHubButton()
             GameTooltip:AddLine("Right-click: all Void addons, copy settings from another character", 1, 1, 1)
         end
         GameTooltip:AddLine("Drag: reposition", 0.7, 0.7, 0.7)
+        GameTooltip:AddLine("Alt + click: hide this button", 0.7, 0.7, 0.7)
         local buttons = DiscoverVoidButtons()
         if #buttons > 0 then
             GameTooltip:AddLine(" ")
@@ -1275,20 +1320,20 @@ local function CreateHubButton()
 
     hubBtn:SetMovable(true)
     hubBtn:RegisterForDrag("LeftButton")
-    hubBtn:SetScript("OnDragStart", function(self) self._dragging = true end)
-    hubBtn:SetScript("OnDragStop",  function(self) self._dragging = false end)
-    hubBtn:SetScript("OnUpdate", function(self)
-        if self._dragging then
-            local mx, my = Minimap:GetCenter()
-            local scale = Minimap:GetEffectiveScale()
-            local px, py = GetCursorPosition()
-            px = px / scale; py = py / scale
-            VoidHubCharDB = VoidHubCharDB or {}
-            VoidHubCharDB.minimapAngle = math.deg(math.atan2(py - my, px - mx))
-            PositionHub(self)
-        end
-    end)
+    -- the drag follows the cursor only while dragging (12-31: an OnUpdate ran every frame the whole session)
+    local function follow(self)
+        local mx, my = Minimap:GetCenter()
+        local scale = Minimap:GetEffectiveScale()
+        local px, py = GetCursorPosition()
+        px = px / scale; py = py / scale
+        VoidHubCharDB = VoidHubCharDB or {}
+        VoidHubCharDB.minimapAngle = math.deg(math.atan2(py - my, px - mx))
+        PositionHub(self)
+    end
+    hubBtn:SetScript("OnDragStart", function(self) self:SetScript("OnUpdate", follow) end)
+    hubBtn:SetScript("OnDragStop",  function(self) self:SetScript("OnUpdate", nil) end)
     PositionHub(hubBtn)
+    hubBtn:SetShown(_G.VoidHub_ButtonShown())
 end
 
 ----------------------------------------------------------------------
@@ -1348,6 +1393,10 @@ SlashCmdList["VOIDHUB"] = function(msg)
         end
     elseif msg == "info" or msg == "i" then
         ToggleInfo()
+    elseif msg == "button" or msg == "minimap" then
+        local on = not _G.VoidHub_ButtonShown()
+        _G.VoidHub_SetButtonShown(on)
+        print("|cff8fd6ff[VoidHub]|r Minimap button " .. (on and "|cff66ff66shown|r." or "|cffff9933hidden|r (/vhub button shows it again)."))
     elseif msg == "" and _G.VoidHub_Toggle then
         _G.VoidHub_Toggle()   -- the VoidHub window
     elseif msg == "" or msg == "help" then
@@ -1356,6 +1405,7 @@ SlashCmdList["VOIDHUB"] = function(msg)
         print("  |cff8fd6ff/vhub help|r — show this help")
         print("  |cff8fd6ff/vhub satellites|r — toggle individual minimap icons")
         print("  |cff8fd6ff/vhub info|r — open the Void Addons info panel")
+        print("  |cff8fd6ff/vhub button|r — show or hide the minimap button")
     end
 end
 

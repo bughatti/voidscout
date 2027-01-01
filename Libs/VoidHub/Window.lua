@@ -290,13 +290,36 @@ local function Build()
         GameTooltip:Show()
     end)
     f.swap:SetScript("OnLeave", function(s) K.Recolor(s, nil, { A[1], A[2], A[3], 0.55 }); GameTooltip:Hide() end)
+    -- the minimap button on or off (12-31: a player wanted it gone; Alt + click hides it, this brings it back)
+    f.mmb = Button(f, "Minimap button", 136, function()
+        if _G.VoidHub_SetButtonShown and _G.VoidHub_ButtonShown then
+            _G.VoidHub_SetButtonShown(not _G.VoidHub_ButtonShown())
+        end
+        if f.mmb.sync then f.mmb.sync() end
+    end)
+    f.mmb:SetPoint("RIGHT", f.swap, "LEFT", -6, 0)
+    f.mmb.sync = function()
+        local on = not _G.VoidHub_ButtonShown or _G.VoidHub_ButtonShown()
+        if f.mmb.text and f.mmb.text.SetText then f.mmb.text:SetText(on and "Hide minimap button" or "Show minimap button") end
+    end
+    f.mmb:SetScript("OnEnter", function(s)
+        K.Recolor(s, nil, { A[1], A[2], A[3], 1 })
+        GameTooltip:SetOwner(s, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine("The VoidHub button on the minimap")
+        GameTooltip:AddLine("Hide it or bring it back (this character). Alt + click on the button hides it too; /vhub opens this window.", 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end)
+    f.mmb:SetScript("OnLeave", function(s) K.Recolor(s, nil, { A[1], A[2], A[3], 0.55 }); GameTooltip:Hide() end)
 
     f.groupTabs, f.addonTabs = {}, {}
     f.content = CreateFrame("Frame", nil, f, "BackdropTemplate")
     Backdrop(f.content, K.PANEL, K.EDGE, 10)
     f.pieces = {}   -- content pieces, rebuilt per render
     f:Hide()
-    f:SetScript("OnShow", function() Render() end)
+    f:SetScript("OnShow", function()
+        if f.mmb and f.mmb.sync then f.mmb.sync() end   -- (the Minimap button switch says what a click does now)
+        Render()
+    end)
     -- an addon turned on / off elsewhere (the game's AddOns list) shows when you come back
     f:RegisterEvent("ADDON_LOADED")
     f:SetScript("OnEvent", function(s) if s:IsShown() then Render() end end)
