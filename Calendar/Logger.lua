@@ -56,6 +56,7 @@ if not _G.__VoidBorderHook2 and hooksecurefunc and NineSliceUtil and NineSliceUt
     end)
 end
 local ns = (rawget(scoutNS, "Calendar") or scoutNS)   -- ns.Move (VoidMove.lua)
+local K = scoutNS.Kit   -- the Void look (VoidKit.lua)
 local VC = VoidCalendar
 -- Use the dot accessor for the existence check so the `and`/`or` doesn't
 -- get parsed as part of the method call. Then invoke with the colon.
@@ -251,7 +252,7 @@ end
 local function BuildFrame()
     if frame then return frame end
 
-    frame = CreateFrame("Frame", "VoidCalendarLoggerFrame", UIParent, "BackdropTemplate")
+    frame = CreateFrame("Frame", "VoidCalendarLoggerFrame", UIParent)
     frame:SetSize(720, 460)
     frame:SetPoint("CENTER")
     frame:SetFrameStrata("DIALOG")
@@ -262,44 +263,28 @@ local function BuildFrame()
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop",  frame.StopMovingOrSizing)
     ns.Move(frame, { db = function() return VoidScoutCalendarDB end, key = "logger" })   -- drag + kept after a restart (VoidMove.lua)
-    frame:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = VoidPX(),
-    })
-    frame:SetBackdropColor(0.04, 0.05, 0.08, 0.97)
-    frame:SetBackdropBorderColor(0, 0.78, 1, 0.85)
+    -- the Void window (kit): title bar + close cross
+    K.Window(frame, { title = K.ICE .. "VoidCalendar Logger|r" })
     frame:Hide()
     table.insert(UISpecialFrames, "VoidCalendarLoggerFrame")
 
-    local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOP", 0, -8)
-    title:SetText("|cff00c7ffVoidCalendar Logger|r")
-
     local subTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    subTitle:SetPoint("TOP", title, "BOTTOM", 0, -2)
+    subTitle:SetPoint("TOPLEFT", 12, -(frame.top + 4))
     subTitle:SetText("|cff8c8c9eEvents + C_Calendar.* API calls. Select all, Ctrl+C to copy.|r")
-
-    -- Close
-    local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", -2, -2)
 
     -- Buttons row
     local btnRow = CreateFrame("Frame", nil, frame)
-    btnRow:SetPoint("TOPLEFT", 8, -42)
-    btnRow:SetPoint("TOPRIGHT", -8, -42)
+    btnRow:SetPoint("TOPLEFT", 8, -(frame.top + 20))
+    btnRow:SetPoint("TOPRIGHT", -8, -(frame.top + 20))
     btnRow:SetHeight(24)
 
     local function mkBtn(parent, text, anchor, x, onClick)
-        local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-        b:SetSize(90, 22)
-        b:SetText(text)
+        local b = K.Button(parent, text, 90, onClick)
         if anchor then
             b:SetPoint("LEFT", anchor, "RIGHT", x or 4, 0)
         else
             b:SetPoint("LEFT", parent, "LEFT", x or 0, 0)
         end
-        b:SetScript("OnClick", onClick)
         return b
     end
 
@@ -309,7 +294,7 @@ local function BuildFrame()
     end)
     local btnPause = mkBtn(btnRow, "Pause", btnClear, 4, function(self)
         paused = not paused
-        self:SetText(paused and "Resume" or "Pause")
+        self:SetLabel(paused and "Resume" or "Pause")
     end)
     local btnSelectAll = mkBtn(btnRow, "Select All", btnPause, 4, function()
         if editBox then editBox:HighlightText() editBox:SetFocus() end
@@ -319,8 +304,8 @@ local function BuildFrame()
     end)
 
     -- Scrollable EditBox
-    scroll = CreateFrame("ScrollFrame", "VoidCalendarLoggerScroll", frame, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 8, -74)
+    scroll = K.Scroll(frame, "VoidCalendarLoggerScroll")   -- the kit's scroll box
+    scroll:SetPoint("TOPLEFT", 8, -(frame.top + 52))
     scroll:SetPoint("BOTTOMRIGHT", -30, 8)
 
     editBox = CreateFrame("EditBox", nil, scroll)

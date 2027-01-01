@@ -13,18 +13,13 @@
 -- WoW Forever only.
 -- Borders are one screen pixel (tools/cmd/pixelfix, 2026-11-09). WoW snaps each border
 -- piece to the pixel grid, and a thin line on a fractional position can snap to 0 px: a side
--- of a box vanishes. VoidPX() asks for one real pixel, and the hook below (installed once, by
+-- of a box vanishes. The hook below (installed once, by
 -- the first Void addon loaded) turns snapping off on the edges of flat WHITE8X8 borders, like
 -- Blizzard's NineSliceUtil.DisableSharpening, so a 1 px line always covers a pixel. It also
 -- moves the border 1/8 px up-left: a side sitting exactly on a pixel's middle (a box centred
 -- in an odd-width window) covered no pixel and vanished (2026-11-12).
 local _, scoutNS = ...
 if scoutNS.lfgOff == true then return end   -- VoidScout Parts.lua: the Looking for group part is off, or the old full VoidLFG still runs it
-local function VoidPX()
-    local s = UIParent and UIParent:GetEffectiveScale()
-    if s and s > 0 and PixelUtil and PixelUtil.GetPixelToUIUnitFactor then return PixelUtil.GetPixelToUIUnitFactor() / s end
-    return 1
-end
 if not _G.__VoidBorderHook2 and hooksecurefunc and NineSliceUtil and NineSliceUtil.ApplyLayout then
     _G.__VoidBorderHook2 = true
     local EDGES = { "TopEdge", "BottomEdge", "LeftEdge", "RightEdge",
@@ -57,6 +52,7 @@ if not _G.__VoidBorderHook2 and hooksecurefunc and NineSliceUtil and NineSliceUt
     end)
 end
 local ns = (rawget(scoutNS, "LFG") or scoutNS)
+local K = scoutNS.Kit   -- the Void look (VoidKit.lua)
 local F = ns.F
 local B = F.Board
 local U = B.UI
@@ -263,12 +259,9 @@ local function secureButton(name, macro, label, primary)
     b:RegisterForClicks("AnyDown", "AnyUp")
     b:SetAttribute("type", "macro")
     b:SetAttribute("macrotext", macro)
-    B.PixelBox(b)
-    if primary then
-        b:SetBackdropColor(0, 0.32, 0.45, 1); b:SetBackdropBorderColor(0, 0.78, 1, 1)
-    else
-        b:SetBackdropColor(0.11, 0.11, 0.15, 1); b:SetBackdropBorderColor(0.28, 0.28, 0.34, 1)
-    end
+    -- the kit's pill drawn on it (textures only: template, attributes and clicks untouched)
+    if primary then K.Box(b, K.SEL, { K.A[1], K.A[2], K.A[3], 1 }, 8)
+    else K.Box(b, K.ROW, { K.A[1], K.A[2], K.A[3], 0.55 }, 8) end
     b.t = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     b.t:SetPoint("CENTER"); b.t:SetText(label)
     b:SetHighlightTexture("Interface\\Buttons\\WHITE8X8")
@@ -535,14 +528,11 @@ local function build(board)
     panel:SetSize(W, 398)
     panel:SetPoint("TOPLEFT", board, "TOPLEFT", U.SIDE_W + 15, U.LIST_TOP + 30)
     panel:SetFrameLevel(board:GetFrameLevel() + 40)
-    B.PixelBox(panel)
-    panel:SetBackdropColor(0.06, 0.06, 0.09, 0.99)
-    panel:SetBackdropBorderColor(0, 0.78, 1, 0.9)
+    K.Window(panel, { title = "List me" })   -- the kit's window: title bar, close cross, hairline
     panel:EnableMouse(true)
     panel:Hide()
 
-    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    title:SetPoint("TOPLEFT", 12, -10); title:SetText("List me")
+    local title = panel.title
     panel.state = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     -- looking for a group / building one (automatic: building when you lead a party)
     panel.mode = U.flatButton(panel, 150, 20, "Looking for a group")
@@ -556,11 +546,8 @@ local function build(board)
     U.tip(panel.mode, { "Looking or building", "Looking: you want a group (LFG line, \"Needs my role\").",
         "Building: you're forming one (LFM line with the roles you still need, \"Fills my group\" on Players, Replies).",
         "Switches to Building by itself when you lead a party." })
-    panel.state:SetPoint("LEFT", title, "RIGHT", 12, 0); panel.state:SetPoint("RIGHT", panel.mode, "LEFT", -8, 0)
+    panel.state:SetPoint("LEFT", title, "LEFT", title:GetStringWidth() + 12, 0); panel.state:SetPoint("RIGHT", panel.mode, "LEFT", -8, 0)
     panel.state:SetJustifyH("LEFT"); panel.state:SetWordWrap(false)
-    local close = U.flatButton(panel, 20, 20, "x")
-    close:SetPoint("TOPRIGHT", -8, -7)
-    close:SetScript("OnClick", function() panel:Hide() end)
 
     -- category, fits-me, roles
     panel.cat = U.flatButton(panel, 140, 20, "Dungeons")
@@ -576,12 +563,10 @@ local function build(board)
         B.RefreshListMe()
     end)
     U.tip(panel.cat, { "Category", "Blizzard lists you in one category at a time. Click to switch. (Custom isn't here: it needs a typed note.)" })
-    local fits = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-    fits:SetSize(22, 22); fits:SetPoint("LEFT", panel.cat, "RIGHT", 10, 0)
-    fits.text = fits:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    fits.text:SetPoint("LEFT", fits, "RIGHT", 0, 0); fits.text:SetText("My level only")
+    local fits = K.Check(panel, "My level only", function(_, on) cdb().listAll = not on or nil; panel.offset = 0; B.RefreshListMe() end)
+    fits:SetPoint("LEFT", panel.cat, "RIGHT", 10, 0)
+    fits.text = fits.label
     fits:SetChecked(cdb().listAll ~= true)
-    fits:SetScript("OnClick", function(self) cdb().listAll = not self:GetChecked() or nil; panel.offset = 0; B.RefreshListMe() end)
     panel.roles = {}
     local prev
     for _, r in ipairs({ { "dps", "DPS" }, { "healer", "Heal" }, { "tank", "Tank" } }) do
@@ -603,15 +588,13 @@ local function build(board)
     panel.checks = {}
     local colW = (W - 24) / CHECK_COLS
     for i = 1, CHECK_ROWS * CHECK_COLS do
-        local cb = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-        cb:SetSize(20, 20)
+        local cb = K.Check(panel, "", function(self, on) ticked()[self.key] = on or nil; B.RefreshListMe() end)
         local col, row = (i - 1) % CHECK_COLS, math.floor((i - 1) / CHECK_COLS)
-        cb:SetPoint("TOPLEFT", 12 + col * colW, -62 - row * 20)
-        cb.text = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        cb.text:SetPoint("LEFT", cb, "RIGHT", 1, 0); cb.text:SetWidth(colW - 70); cb.text:SetJustifyH("LEFT"); cb.text:SetWordWrap(false)
+        cb:SetPoint("TOPLEFT", 14 + col * colW, -64 - row * 20)
+        cb.text = cb.label
+        cb.text:SetWidth(colW - 70); cb.text:SetJustifyH("LEFT"); cb.text:SetWordWrap(false)
         cb.lv = cb:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         cb.lv:SetPoint("LEFT", cb, "RIGHT", colW - 66, 0)
-        cb:SetScript("OnClick", function(self) ticked()[self.key] = self:GetChecked() or nil; B.RefreshListMe() end)
         panel.checks[i] = cb
     end
     panel.none = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -646,17 +629,18 @@ local function build(board)
 
     -- chat post (30 px lower since the note box came in, 2026-12-07)
     y = y - 30
-    local sep = panel:CreateTexture(nil, "ARTWORK")
-    sep:SetColorTexture(0, 0.78, 1, 0.25); sep:SetHeight(VoidPX())
+    local sep = U.line(panel, true)   -- the kit's 1 px line
     sep:SetPoint("TOPLEFT", 8, y - 48); sep:SetPoint("TOPRIGHT", -8, y - 48)
     local ct = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     ct:SetPoint("TOPLEFT", 12, y - 58); ct:SetText("Post in LFG chat")
     panel.posted = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     panel.posted:SetPoint("LEFT", ct, "RIGHT", 12, 0)
-    local eb = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+    local eb = CreateFrame("EditBox", nil, panel)
     eb:SetAutoFocus(false); eb:SetMaxLetters(255); eb:SetHeight(20)
+    eb:SetFontObject("ChatFontNormal"); eb:SetTextInsets(6, 6, 0, 0)
     eb.voidTakesLinks = true   -- see onInsertLink (VoidQuest's quest lines look for it)
-    eb:SetPoint("TOPLEFT", 18, y - 78); eb:SetPoint("RIGHT", -14, 0)
+    eb:SetPoint("TOPLEFT", 14, y - 78); eb:SetPoint("RIGHT", -14, 0)
+    K.Field(eb, 6)
     eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     eb:SetScript("OnTextChanged", function(self, user)

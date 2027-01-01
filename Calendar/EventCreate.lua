@@ -22,6 +22,7 @@ local EventCreate = VC:NewModule("EventCreate")
 VC.EventCreate = EventCreate
 
 local P = VC.palette
+local K = scoutNS.Kit   -- the Void look (VoidKit.lua)
 
 ----------------------------------------------------------------------
 -- DST helpers
@@ -291,11 +292,10 @@ local function CreateLabel(parent, text, anchorTo, yOff)
 end
 
 local function CreateInput(parent, anchorTo, yOff, width, default)
-    local box = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
+    local box = CreateFrame("EditBox", nil, parent)
     box:SetSize(width or 200, 20)
     box:SetPoint("TOPLEFT", anchorTo, "BOTTOMLEFT", 0, yOff or -4)
-    VC:CreateBackdrop(box, "dark")
-    box:SetBackdropColor(0, 0, 0, 0.6)
+    K.Field(box, 6)
     box:SetFontObject(GameFontHighlight)
     box:SetTextInsets(6, 6, 0, 0)
     box:SetAutoFocus(false)
@@ -310,10 +310,11 @@ local function CreateDropdown(parent, anchorTo, yOff, width, options, onSelect, 
     container:SetSize(width or 200, 22)
     container:SetPoint("TOPLEFT", anchorTo, "BOTTOMLEFT", 0, yOff or -4)
 
-    local btn = CreateFrame("Button", nil, container, "BackdropTemplate")
+    local btn = CreateFrame("Button", nil, container)
     btn:SetAllPoints()
-    VC:CreateBackdrop(btn, "dark")
-    btn:SetBackdropColor(0, 0, 0, 0.6)
+    K.Box(btn, K.FIELD, K.EDGE, 6)
+    btn:SetScript("OnEnter", function(s) K.Recolor(s, nil, { K.A[1], K.A[2], K.A[3], 0.9 }) end)
+    btn:SetScript("OnLeave", function(s) K.Recolor(s, nil, K.EDGE) end)
 
     local lbl = btn:CreateFontString(nil, "OVERLAY")
     VC:SetFont(lbl, 11, "")
@@ -337,21 +338,22 @@ local function CreateDropdown(parent, anchorTo, yOff, width, options, onSelect, 
     local menu
     local function buildMenu()
         if menu then return menu end
-        menu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+        menu = CreateFrame("Frame", nil, UIParent)
         menu:SetFrameStrata("TOOLTIP")
         table.insert(openMenus, menu)
-        VC:CreateBackdrop(menu, "dark")
         menu:SetSize(width or 200, math.min(#options * 18 + 6, 280))
+        K.Popup(menu, 8)   -- the kit's floating box
         menu:Hide()
-        local scroll = CreateFrame("ScrollFrame", nil, menu, "UIPanelScrollFrameTemplate")
+        local scroll = K.Scroll(menu)   -- the kit's scroll box
         scroll:SetPoint("TOPLEFT", 4, -4)
         scroll:SetPoint("BOTTOMRIGHT", -22, 4)
         local content = CreateFrame("Frame", nil, scroll)
         content:SetSize((width or 200) - 28, #options * 18)
         scroll:SetScrollChild(content)
         for i, opt in ipairs(options) do
-            local item = CreateFrame("Button", nil, content, "BackdropTemplate")
+            local item = CreateFrame("Button", nil, content)
             item:SetHeight(18)
+            K.Box(item, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 5)   -- lit on hover (selection navy)
             item:SetPoint("LEFT", content, "LEFT", 0, 0)
             item:SetPoint("RIGHT", content, "RIGHT", 0, 0)
             item:SetPoint("TOP", content, "TOP", 0, -(i-1) * 18)
@@ -360,12 +362,8 @@ local function CreateDropdown(parent, anchorTo, yOff, width, options, onSelect, 
             itemLbl:SetPoint("LEFT", 6, 0)
             itemLbl:SetText(opt.label)
             itemLbl:SetTextColor(P.text[1], P.text[2], P.text[3])
-            local hl = item:CreateTexture(nil, "BACKGROUND")
-            hl:SetAllPoints()
-            hl:SetColorTexture(P.accent[1], P.accent[2], P.accent[3], 0.2)
-            hl:Hide()
-            item:SetScript("OnEnter", function() hl:Show() end)
-            item:SetScript("OnLeave", function() hl:Hide() end)
+            item:SetScript("OnEnter", function(s) K.Recolor(s, K.SEL, K.EDGE) end)
+            item:SetScript("OnLeave", function(s) K.Recolor(s, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }) end)
             item:SetScript("OnClick", function()
                 container._selected = i
                 lbl:SetText(opt.label)
@@ -410,11 +408,12 @@ end
 local function BuildFrame()
     if frame then return frame end
 
-    frame = CreateFrame("Frame", "VoidCalendarCreate", UIParent, "BackdropTemplate")
+    frame = CreateFrame("Frame", "VoidCalendarCreate", UIParent)
     frame:SetSize(440, 460)
     frame:SetFrameStrata("DIALOG")
     frame:SetFrameLevel(250)
-    VC:CreateBackdrop(frame)
+    -- the Void window (kit): title bar + close cross
+    K.Window(frame, { title = K.ICE .. "Create Event|r", onClose = function() EventCreate:Hide() end })
     frame:Hide()
     frame:SetPoint("CENTER")
 
@@ -432,31 +431,13 @@ local function BuildFrame()
         end
     end)
 
-    -- Header
-    local header = CreateFrame("Frame", nil, frame, "BackdropTemplate")
-    VC:CreateBackdrop(header, "dark")
+    -- Header: the kit's title bar (frame.title, frame.close); this empty frame only holds its place so the
+    -- fields below keep their spots
+    local header = CreateFrame("Frame", nil, frame)
     header:SetPoint("TOPLEFT", 6, -6)
     header:SetPoint("TOPRIGHT", -6, -6)
-    header:SetHeight(32)
-    header:SetBackdropColor(P.accentDim[1] * 0.3, P.accentDim[2] * 0.3, P.accentDim[3] * 0.3, 0.7)
-    header:SetBackdropBorderColor(P.accent[1], P.accent[2], P.accent[3], 0.6)
-
-    local title = header:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(title, 14, "OUTLINE")
-    title:SetPoint("LEFT", 10, 0)
-    title:SetText("Create Event")
-    title:SetTextColor(P.text[1], P.text[2], P.text[3])
-    fields.headerTitle = title
-
-    local closeBtn = CreateFrame("Button", nil, header)
-    closeBtn:SetSize(22, 22)
-    closeBtn:SetPoint("RIGHT", -4, 0)
-    local closeX = closeBtn:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(closeX, 14, "OUTLINE")
-    closeX:SetPoint("CENTER")
-    closeX:SetText("X")
-    closeX:SetTextColor(1, 0.5, 0.5)
-    closeBtn:SetScript("OnClick", function() EventCreate:Hide() end)
+    header:SetHeight(frame.top - 6)
+    fields.headerTitle = frame.title
 
     -- Title input
     fields.titleLbl = CreateLabel(frame, "Title", header, -10)
@@ -510,11 +491,10 @@ local function BuildFrame()
 
     -- Description
     fields.descLbl = CreateLabel(frame, "Description (optional)", fields.reminder, -8)
-    local descScroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+    local descScroll = K.Scroll(frame)   -- the kit's scroll box
     descScroll:SetPoint("TOPLEFT", fields.descLbl, "BOTTOMLEFT", 0, -4)
     descScroll:SetSize(400, 80)
-    VC:CreateBackdrop(descScroll, "dark")
-    descScroll:SetBackdropColor(0, 0, 0, 0.6)
+    K.Box(descScroll, K.FIELD, K.EDGE, 6)
     local descEdit = CreateFrame("EditBox", nil, descScroll)
     descEdit:SetMultiLine(true)
     descEdit:SetSize(380, 76)
@@ -532,35 +512,15 @@ local function BuildFrame()
     descScroll:SetScript("OnMouseDown", function() descEdit:SetFocus() end)
     fields.desc = descEdit
 
-    -- Submit button
-    local submit = CreateFrame("Button", nil, frame, "BackdropTemplate")
-    submit:SetSize(120, 30)
+    -- Submit button: the window's one main action (gold)
+    local submit = K.GoldButton(frame, "Create Event", 120, 30, function() EventCreate:Submit() end)
     submit:SetPoint("BOTTOMRIGHT", -10, 10)
-    VC:CreateBackdrop(submit, "dark")
-    submit:SetBackdropColor(0.1, 0.45, 0.2, 0.95)
-    submit:SetBackdropBorderColor(0.2, 0.85, 0.4, 0.8)
-    local sLbl = submit:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(sLbl, 12, "OUTLINE")
-    sLbl:SetPoint("CENTER")
-    sLbl:SetText("Create Event")
-    sLbl:SetTextColor(1, 1, 1)
-    fields.submitLbl = sLbl
-    submit:SetScript("OnClick", function() EventCreate:Submit() end)
-    submit:SetScript("OnEnter", function(self) self:SetBackdropColor(0.15, 0.6, 0.25, 1) end)
-    submit:SetScript("OnLeave", function(self) self:SetBackdropColor(0.1, 0.45, 0.2, 0.95) end)
+    fields.submitLbl = submit.text
 
     -- Cancel button
-    local cancel = CreateFrame("Button", nil, frame, "BackdropTemplate")
-    cancel:SetSize(80, 30)
+    local cancel = K.Button(frame, "Cancel", 80, function() EventCreate:Hide() end)
+    cancel:SetHeight(30)
     cancel:SetPoint("RIGHT", submit, "LEFT", -6, 0)
-    VC:CreateBackdrop(cancel, "dark")
-    cancel:SetBackdropColor(0.3, 0.3, 0.3, 0.95)
-    local cLbl = cancel:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(cLbl, 11, "OUTLINE")
-    cLbl:SetPoint("CENTER")
-    cLbl:SetText("Cancel")
-    cLbl:SetTextColor(1, 1, 1)
-    cancel:SetScript("OnClick", function() EventCreate:Hide() end)
 
     table.insert(UISpecialFrames, "VoidCalendarCreate")
     return frame
@@ -791,7 +751,7 @@ function EventCreate:Show(forDateTable, audience)
             GUILD     = "Create Guild Event",
             COMMUNITY = "Create Community Event",
         }
-        fields.headerTitle:SetText(titleByAudience[currentAudience] or "Create Event")
+        fields.headerTitle:SetText(K.ICE .. (titleByAudience[currentAudience] or "Create Event") .. "|r")
     end
     if fields.submitLbl then fields.submitLbl:SetText("Create Event") end
     -- Pre-fill date if given
@@ -826,7 +786,7 @@ function EventCreate:ShowForEdit(ev)
         title       = ev.title,
     }
     -- Header
-    if fields.headerTitle then fields.headerTitle:SetText("Edit Event") end
+    if fields.headerTitle then fields.headerTitle:SetText(K.ICE .. "Edit Event|r") end
     if fields.submitLbl then fields.submitLbl:SetText("Save") end
 
     -- Strip our own [VTZ:XXX] tag from description so editing doesn't double it

@@ -64,6 +64,7 @@ local Reminders = VC:NewModule("Reminders")
 VC.Reminders = Reminders
 
 local P = VC.palette
+local K = scoutNS.Kit   -- the Void look (VoidKit.lua)
 
 ----------------------------------------------------------------------
 -- Default reminder choices used by the dropdown menus
@@ -171,17 +172,10 @@ end
 
 local function MakeToast(title, subtitle)
     BuildToastContainer()
-    local t = CreateFrame("Button", nil, toastFrame, "BackdropTemplate")
+    local t = CreateFrame("Button", nil, toastFrame)
     t:SetSize(340, 50)
     ns.MoveHandle(toastFrame, t)   -- drag a toast: the stack moves, and stays there (the user, 11-12)
-    if t.SetBackdrop and not t.SetBackdrop then Mixin(t, BackdropTemplateMixin) end
-    t:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = VoidPX(),
-    })
-    t:SetBackdropColor(0.04, 0.05, 0.08, 0.95)
-    t:SetBackdropBorderColor(P.accent[1], P.accent[2], P.accent[3], 0.85)
+    K.Popup(t, 10)   -- the kit's floating box
 
     -- Bell icon
     local icon = t:CreateTexture(nil, "ARTWORK")
@@ -193,7 +187,7 @@ local function MakeToast(title, subtitle)
     local titleFs = t:CreateFontString(nil, "OVERLAY")
     VC:SetFont(titleFs, 12, "OUTLINE")
     titleFs:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, -2)
-    titleFs:SetPoint("RIGHT", -28, 0)
+    titleFs:SetPoint("RIGHT", -34, 0)
     titleFs:SetJustifyH("LEFT")
     titleFs:SetTextColor(P.accent[1], P.accent[2], P.accent[3])
     titleFs:SetText(title or "Event reminder")
@@ -201,20 +195,13 @@ local function MakeToast(title, subtitle)
     local subFs = t:CreateFontString(nil, "OVERLAY")
     VC:SetFont(subFs, 11, "")
     subFs:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 8, 2)
-    subFs:SetPoint("RIGHT", -28, 0)
+    subFs:SetPoint("RIGHT", -34, 0)
     subFs:SetJustifyH("LEFT")
     subFs:SetTextColor(P.text[1], P.text[2], P.text[3])
     subFs:SetText(subtitle or "")
 
-    -- X close button
-    local close = CreateFrame("Button", nil, t)
-    close:SetSize(16, 16)
-    close:SetPoint("TOPRIGHT", -4, -4)
-    local closeFs = close:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(closeFs, 11, "OUTLINE")
-    closeFs:SetPoint("CENTER")
-    closeFs:SetText("X")
-    closeFs:SetTextColor(1, 0.5, 0.5)
+    -- X close button: the kit's close cross (top right)
+    local close = K.Close(t)
     close:SetScript("OnClick", function()
         t:Hide()
         for i, ot in ipairs(activeToasts) do

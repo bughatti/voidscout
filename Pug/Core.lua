@@ -1,18 +1,13 @@
 -- VoidSpy hook: enable with /vspy enable VoidPug  (no-op if VoidSpy missing/disabled)
 -- Borders are one screen pixel (tools/cmd/pixelfix, 2026-11-09). WoW snaps each border
 -- piece to the pixel grid, and a thin line on a fractional position can snap to 0 px: a side
--- of a box vanishes. VoidPX() asks for one real pixel, and the hook below (installed once, by
+-- of a box vanishes. The hook below (installed once, by
 -- the first Void addon loaded) turns snapping off on the edges of flat WHITE8X8 borders, like
 -- Blizzard's NineSliceUtil.DisableSharpening, so a 1 px line always covers a pixel. It also
 -- moves the border 1/8 px up-left: a side sitting exactly on a pixel's middle (a box centred
 -- in an odd-width window) covered no pixel and vanished (2026-11-12).
 local _, scoutNS = ...
 if scoutNS.pugOff == true then return end   -- VoidScout Parts.lua: the Pug raids part is off, or the old full VoidPug still runs it
-local function VoidPX()
-    local s = UIParent and UIParent:GetEffectiveScale()
-    if s and s > 0 and PixelUtil and PixelUtil.GetPixelToUIUnitFactor then return PixelUtil.GetPixelToUIUnitFactor() / s end
-    return 1
-end
 if not _G.__VoidBorderHook2 and hooksecurefunc and NineSliceUtil and NineSliceUtil.ApplyLayout then
     _G.__VoidBorderHook2 = true
     local EDGES = { "TopEdge", "BottomEdge", "LeftEdge", "RightEdge",
@@ -118,17 +113,7 @@ function VPT.SetFont(fs, size, flags)
     fs:SetShadowColor(0, 0, 0, 0.8)
 end
 
-function VPT.CreateBackdrop(frame, opacity)
-    if not frame or not frame.SetBackdrop then return end
-    opacity = opacity or 0.92
-    frame:SetBackdrop({
-        bgFile   = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        edgeSize = VoidPX(),
-    })
-    frame:SetBackdropColor(0.05, 0.05, 0.07, opacity)
-    frame:SetBackdropBorderColor(0, 0.78, 1, 0.5)
-end
+-- (VPT.CreateBackdrop is gone, 2027-01-01: the pug window and its boxes are drawn with the Void kit, VoidKit.lua)
 
 function VPT.FormatDuration(seconds)
     seconds = math.max(0, math.floor(seconds or 0))

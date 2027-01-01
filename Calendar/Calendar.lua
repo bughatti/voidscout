@@ -20,6 +20,7 @@ local Calendar = VC:NewModule("Calendar")
 VC.Calendar = Calendar
 
 local P = VC.palette
+local K = scoutNS.Kit   -- the Void look (VoidKit.lua): the window, boxes, buttons (2027-01-01)
 
 ----------------------------------------------------------------------
 -- State
@@ -36,29 +37,21 @@ local MONTH_NAMES = { "January", "February", "March", "April", "May", "June",
 -- Day cell construction
 ----------------------------------------------------------------------
 local function CreateDayCell(parent)
-    local cell = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    VC:CreateBackdrop(cell, "dark")
-    cell:SetBackdropColor(P.bgDark[1], P.bgDark[2], P.bgDark[3], 0.5)
-    cell:SetBackdropBorderColor(0.15, 0.18, 0.22, 0.8)
+    local cell = CreateFrame("Frame", nil, parent)
+    K.Box(cell, K.CARD, K.EDGE, 5)
 
     -- Header strip — right-clickable area at the top of every cell.
     -- Holds the day number and provides space to right-click "Create Event"
     -- without colliding with event rows below.
-    local header = CreateFrame("Button", nil, cell, "BackdropTemplate")
+    local header = CreateFrame("Button", nil, cell)
     header:SetPoint("TOPLEFT", cell, "TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", cell, "TOPRIGHT", -1, -1)
     header:SetHeight(18)
-    VC:CreateBackdrop(header, "dark")
-    header:SetBackdropColor(P.accentDim[1] * 0.4, P.accentDim[2] * 0.4, P.accentDim[3] * 0.4, 0.55)
-    header:SetBackdropBorderColor(0, 0, 0, 0)
+    K.Box(header, K.ROW, { 0, 0, 0, 0 }, 4)
     header:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    -- Hover highlight
-    local hl = header:CreateTexture(nil, "BACKGROUND")
-    hl:SetAllPoints()
-    hl:SetColorTexture(P.accent[1], P.accent[2], P.accent[3], 0.15)
-    hl:Hide()
-    header:SetScript("OnEnter", function() hl:Show() end)
-    header:SetScript("OnLeave", function() hl:Hide() end)
+    -- Hover: the strip lights (selection navy)
+    header:SetScript("OnEnter", function(s) K.Recolor(s, K.SEL) end)
+    header:SetScript("OnLeave", function(s) K.Recolor(s, K.ROW) end)
     cell.header = header
 
     -- Day number
@@ -134,9 +127,9 @@ local function CreateDayCell(parent)
     -- Event slots (3 visible + overflow) — use Button so RegisterForClicks works
     cell.events = {}
     for i = 1, 3 do
-        local row = CreateFrame("Button", nil, cell, "BackdropTemplate")
-        VC:CreateBackdrop(row)
+        local row = CreateFrame("Button", nil, cell)
         row:SetHeight(14)
+        K.Box(row, K.ROW, K.EDGE, 4)   -- recoloured with the event's category colour on fill
         row:SetPoint("LEFT", cell, "LEFT", 3, 0)
         row:SetPoint("RIGHT", cell, "RIGHT", -3, 0)
         row:SetPoint("TOP", cell, "TOP", 0, -(20 + (i-1) * 16))
@@ -346,11 +339,11 @@ local function CreateDayCell(parent)
     cell.overflow:SetPoint("BOTTOMRIGHT", -4, 3)
     cell.overflow:SetTextColor(0, 0.78, 1)
 
-    -- Today highlight (hidden by default)
-    cell.todayOverlay = cell:CreateTexture(nil, "BACKGROUND")
-    cell.todayOverlay:SetAllPoints()
-    cell.todayOverlay:SetColorTexture(P.today[1], P.today[2], P.today[3], 0.15)
-    cell.todayOverlay:Hide()
+    -- Today highlight: the cell lit (selection navy, bright icy rim); off = a plain card
+    function cell:SetToday(on)
+        if on then K.Recolor(self, K.SEL, { K.A[1], K.A[2], K.A[3], 0.9 })
+        else K.Recolor(self, K.CARD, K.EDGE) end
+    end
 
     return cell
 end
@@ -361,14 +354,15 @@ end
 local function BuildFrame()
     if frame then return frame end
 
-    frame = CreateFrame("Frame", "VoidCalendarFrame", UIParent, "BackdropTemplate")
+    frame = CreateFrame("Frame", "VoidCalendarFrame", UIParent)
     tinsert(UISpecialFrames, "VoidCalendarFrame")   -- ESC closes it (no secure children)
-    frame:SetSize(750, 560)
+    frame:SetSize(750, 560 + 32)   -- + the kit's title bar (the grid keeps its size)
     frame:SetFrameStrata("HIGH")
     frame:SetFrameLevel(100)
     -- A saved position from a larger screen/UI scale could leave it half off-screen.
     frame:SetClampedToScreen(true)
-    VC:CreateBackdrop(frame)
+    -- the Void window (kit): the month in its title bar, its close cross
+    K.Window(frame, { onClose = function() Calendar:Hide() end })
 
     -- Ctrl + Alt + mouse wheel resizes it (12-27): before its saved spot, so that lands where it was
     if ns.MoveSize then
@@ -397,87 +391,36 @@ local function BuildFrame()
         VC:GetCharDB().pos = {point=point, relPoint=relPoint, x=x, y=y}
     end)
 
-    -- Header bar
-    local header = CreateFrame("Frame", nil, frame, "BackdropTemplate")
-    VC:CreateBackdrop(header, "dark")
-    header:SetPoint("TOPLEFT", 6, -6)
-    header:SetPoint("TOPRIGHT", -6, -6)
+    -- Header bar: the month's controls, under the kit's title bar
+    local header = CreateFrame("Frame", nil, frame)
+    header:SetPoint("TOPLEFT", 6, -(frame.top + 2))
+    header:SetPoint("TOPRIGHT", -6, -(frame.top + 2))
     header:SetHeight(38)
-    header:SetBackdropColor(P.accentDim[1] * 0.3, P.accentDim[2] * 0.3, P.accentDim[3] * 0.3, 0.6)
-    header:SetBackdropBorderColor(P.accent[1], P.accent[2], P.accent[3], 0.6)
+    K.Box(header, K.PANEL, K.EDGE, 8)
     frame.header = header
 
-    -- Title (month + year)
-    local title = header:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(title, 18, "OUTLINE")
-    title:SetPoint("CENTER")
-    title:SetTextColor(P.text[1], P.text[2], P.text[3])
-    frame.title = title
+    -- Title (month + year): the window's own title (frame.title, set by K.Window)
+    local title = frame.title
 
     -- Prev month (ASCII glyph — guaranteed-renderable in WoW default font)
-    local prev = CreateFrame("Button", nil, header, "BackdropTemplate")
-    prev:SetSize(28, 22)
+    local prev = K.Button(header, "<", 28, function() monthOffset = monthOffset - 1; Calendar._lastSig = nil; Calendar:Refresh() end)
     prev:SetPoint("LEFT", 6, 0)
-    VC:CreateBackdrop(prev, "dark")
-    prev:SetBackdropColor(P.accentDim[1] * 0.4, P.accentDim[2] * 0.4, P.accentDim[3] * 0.4, 0.8)
-    local prevText = prev:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(prevText, 16, "OUTLINE")
-    prevText:SetPoint("CENTER", 0, 0)
-    prevText:SetText("<")
-    prevText:SetTextColor(P.accent[1], P.accent[2], P.accent[3])
-    prev:SetScript("OnClick", function() monthOffset = monthOffset - 1; Calendar._lastSig = nil; Calendar:Refresh() end)
-    prev:SetScript("OnEnter", function(self) self:SetBackdropColor(P.accent[1]*0.6, P.accent[2]*0.6, P.accent[3]*0.6, 1); prevText:SetTextColor(1, 1, 1) end)
-    prev:SetScript("OnLeave", function(self) self:SetBackdropColor(P.accentDim[1]*0.4, P.accentDim[2]*0.4, P.accentDim[3]*0.4, 0.8); prevText:SetTextColor(P.accent[1], P.accent[2], P.accent[3]) end)
 
     -- Next month
-    local nextBtn = CreateFrame("Button", nil, header, "BackdropTemplate")
-    nextBtn:SetSize(28, 22)
+    local nextBtn = K.Button(header, ">", 28, function() monthOffset = monthOffset + 1; Calendar._lastSig = nil; Calendar:Refresh() end)
     nextBtn:SetPoint("LEFT", prev, "RIGHT", 4, 0)
-    VC:CreateBackdrop(nextBtn, "dark")
-    nextBtn:SetBackdropColor(P.accentDim[1] * 0.4, P.accentDim[2] * 0.4, P.accentDim[3] * 0.4, 0.8)
-    local nextText = nextBtn:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(nextText, 16, "OUTLINE")
-    nextText:SetPoint("CENTER", 0, 0)
-    nextText:SetText(">")
-    nextText:SetTextColor(P.accent[1], P.accent[2], P.accent[3])
-    nextBtn:SetScript("OnClick", function() monthOffset = monthOffset + 1; Calendar._lastSig = nil; Calendar:Refresh() end)
-    nextBtn:SetScript("OnEnter", function(self) self:SetBackdropColor(P.accent[1]*0.6, P.accent[2]*0.6, P.accent[3]*0.6, 1); nextText:SetTextColor(1, 1, 1) end)
-    nextBtn:SetScript("OnLeave", function(self) self:SetBackdropColor(P.accentDim[1]*0.4, P.accentDim[2]*0.4, P.accentDim[3]*0.4, 0.8); nextText:SetTextColor(P.accent[1], P.accent[2], P.accent[3]) end)
 
     -- "Today" button
-    local todayBtn = CreateFrame("Button", nil, header, "BackdropTemplate")
-    todayBtn:SetSize(60, 22)
+    local todayBtn = K.Button(header, "Today", 60, function() monthOffset = 0; Calendar:Refresh() end)
     todayBtn:SetPoint("LEFT", nextBtn, "RIGHT", 6, 0)
-    VC:CreateBackdrop(todayBtn, "dark")
-    todayBtn:SetBackdropColor(P.accentDim[1] * 0.3, P.accentDim[2] * 0.3, P.accentDim[3] * 0.3, 0.8)
-    local todayText = todayBtn:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(todayText, 10, "OUTLINE")
-    todayText:SetPoint("CENTER")
-    todayText:SetText("Today")
-    todayText:SetTextColor(P.text[1], P.text[2], P.text[3])
-    todayBtn:SetScript("OnClick", function() monthOffset = 0; Calendar:Refresh() end)
-    todayBtn:SetScript("OnEnter", function(self) self:SetBackdropColor(P.accent[1]*0.5, P.accent[2]*0.5, P.accent[3]*0.5, 1) end)
-    todayBtn:SetScript("OnLeave", function(self) self:SetBackdropColor(P.accentDim[1]*0.3, P.accentDim[2]*0.3, P.accentDim[3]*0.3, 0.8) end)
 
-    -- "+ Create Event" button — opens the custom event creation popup with TZ dropdown
-    local createBtn = CreateFrame("Button", nil, header, "BackdropTemplate")
-    createBtn:SetSize(110, 22)
-    createBtn:SetPoint("LEFT", todayBtn, "RIGHT", 6, 0)
-    VC:CreateBackdrop(createBtn, "dark")
-    createBtn:SetBackdropColor(0.1, 0.45, 0.2, 0.85)
-    createBtn:SetBackdropBorderColor(0.2, 0.85, 0.4, 0.7)
-    local createLbl = createBtn:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(createLbl, 10, "OUTLINE")
-    createLbl:SetPoint("CENTER")
-    createLbl:SetText("+ Create Event")
-    createLbl:SetTextColor(0.7, 1, 0.7)
-    createBtn:SetScript("OnClick", function()
+    -- "+ Create Event" button — opens the custom event creation popup with TZ dropdown (the window's main action: gold)
+    local createBtn = K.GoldButton(header, "+ Create Event", 110, 22, function()
         if VC.EventCreate and VC.EventCreate.Show then
             VC.EventCreate:Show()
         end
     end)
-    createBtn:SetScript("OnEnter", function(self) self:SetBackdropColor(0.15, 0.6, 0.25, 1) end)
-    createBtn:SetScript("OnLeave", function(self) self:SetBackdropColor(0.1, 0.45, 0.2, 0.85) end)
+    createBtn:SetPoint("LEFT", todayBtn, "RIGHT", 6, 0)
 
     -- Toggles anchored to the LEFT after "Create Event".
     local notifyToggle = VC:MakeSwitch(header, {
@@ -538,25 +481,12 @@ local function BuildFrame()
     myTimeToggle:SetPoint("LEFT", blizzToggle, "RIGHT", 6, 0)
     frame.myTimeToggle = myTimeToggle
 
-    -- Close button (uses Blizzard's standard X texture, no font glyphs)
-    local closeBtn = CreateFrame("Button", nil, header)
-    closeBtn:SetSize(24, 24)
-    closeBtn:SetPoint("RIGHT", -2, 0)
-    closeBtn:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
-    closeBtn:SetPushedTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Down")
-    closeBtn:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight")
-    -- Fallback X-icon overlay so even on unusual UI scales the close intent is clear
-    local closeX = closeBtn:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(closeX, 14, "OUTLINE")
-    closeX:SetPoint("CENTER", 0, 0)
-    closeX:SetText("X")
-    closeX:SetTextColor(1, 0.5, 0.5)
-    closeBtn:SetScript("OnClick", function() Calendar:Hide() end)
+    -- Close: the window's own cross (K.Window, frame.close)
 
     -- Time-zone label (top-right info)
     local tzLabel = header:CreateFontString(nil, "OVERLAY")
     VC:SetFont(tzLabel, 9, "")
-    tzLabel:SetPoint("RIGHT", closeBtn, "LEFT", -8, 0)
+    tzLabel:SetPoint("RIGHT", header, "RIGHT", -10, 0)
     tzLabel:SetTextColor(P.textDim[1], P.textDim[2], P.textDim[3])
     frame.tzLabel = tzLabel
 
@@ -564,17 +494,9 @@ local function BuildFrame()
     -- corridor between the rightmost left-side toggle (Blizz) and the
     -- month/year title. Title corridor is then narrowed to start AFTER
     -- the Blz button so they never overlap.
-    local blizBtn = CreateFrame("Button", nil, header, "BackdropTemplate")
-    blizBtn:SetSize(28, 22)
+    local blizBtn = K.Button(header, "Blz", 28)
     blizBtn:SetPoint("LEFT", myTimeToggle, "RIGHT", 8, 0)
     blizBtn:RegisterForClicks("AnyUp")
-    VC:CreateBackdrop(blizBtn, "dark")
-    blizBtn:SetBackdropColor(P.accentDim[1] * 0.4, P.accentDim[2] * 0.4, P.accentDim[3] * 0.4, 0.8)
-    local blizLbl = blizBtn:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(blizLbl, 10, "OUTLINE")
-    blizLbl:SetPoint("CENTER")
-    blizLbl:SetText("Blz")
-    blizLbl:SetTextColor(P.accent[1], P.accent[2], P.accent[3])
     blizBtn:SetScript("OnClick", function()
         -- Hide our window so the stock CalendarFrame (lower strata)
         -- isn't buried behind it.
@@ -614,9 +536,7 @@ local function BuildFrame()
             _G.CalendarFrame._voidAllowBlizzReset = true
         end
     end)
-    blizBtn:SetScript("OnEnter", function(self)
-        self:SetBackdropColor(P.accent[1] * 0.6, P.accent[2] * 0.6, P.accent[3] * 0.6, 1)
-        blizLbl:SetTextColor(1, 1, 1)
+    blizBtn:HookScript("OnEnter", function(self)   -- the kit's hover stays; the tooltip on top
         if GameTooltip then
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
             GameTooltip:SetText("Open Blizzard's stock calendar")
@@ -624,21 +544,13 @@ local function BuildFrame()
             GameTooltip:Show()
         end
     end)
-    blizBtn:SetScript("OnLeave", function(self)
-        self:SetBackdropColor(P.accentDim[1] * 0.4, P.accentDim[2] * 0.4, P.accentDim[3] * 0.4, 0.8)
-        blizLbl:SetTextColor(P.accent[1], P.accent[2], P.accent[3])
+    blizBtn:HookScript("OnLeave", function()
         if GameTooltip then GameTooltip:Hide() end
     end)
     frame.blizCalBtn = blizBtn
 
-    -- Re-anchor the title into the corridor BETWEEN the Blz button (rightmost
-    -- left-side control now) and the tzLabel (leftmost right-side control).
-    -- With both endpoints anchored, the title text can never share space with
-    -- either side regardless of frame width. Must run AFTER tzLabel is created.
-    title:ClearAllPoints()
-    title:SetPoint("LEFT", blizBtn, "RIGHT", 8, 0)
-    title:SetPoint("RIGHT", tzLabel, "LEFT", -8, 0)
-    title:SetJustifyH("CENTER")
+    -- The title (month + year) sits in the kit's title bar (frame.title), clear of the controls.
+    title:SetText(K.ICE .. "Calendar|r")
 
     -- Day-of-week headers
     local dowRow = CreateFrame("Frame", nil, frame)
@@ -784,7 +696,7 @@ function Calendar:Refresh()
         tostring(mInfo.month), mInfo.year or 0, mInfo.firstWeekday or 0, mInfo.numDays or 0)
 
     -- Title
-    frame.title:SetText(string.format("%s %d", MONTH_NAMES[mInfo.month] or "?", mInfo.year))
+    frame.title:SetText(K.ICE .. string.format("%s %d", MONTH_NAMES[mInfo.month] or "?", mInfo.year) .. "|r")
 
     -- TZ label — compact but unambiguous: include "ahead"/"behind" so the
     -- direction is clear at a glance. "-1h" alone doesn't tell the user
@@ -826,7 +738,7 @@ function Calendar:Refresh()
             cell._dayInfo = nil  -- no creation on out-of-month cells
             for _, row in ipairs(cell.events) do row:Hide() end
             cell.overflow:SetText("")
-            cell.todayOverlay:Hide()
+            cell:SetToday(false)
         else
             -- Remember the day this cell represents so right-click create works
             cell._dayInfo = { year = cellYear, month = cellMonth, day = dayNumber }
@@ -835,11 +747,11 @@ function Calendar:Refresh()
             -- Today highlight (server-side today, since events are in server time)
             local isToday = (cellYear == todayY and cellMonth == todayM and dayNumber == todayD)
             if isToday then
-                cell.dayLabel:SetTextColor(P.today[1], P.today[2], P.today[3])
-                cell.todayOverlay:Show()
+                cell.dayLabel:SetTextColor(K.A[1], K.A[2], K.A[3])
+                cell:SetToday(true)
             else
                 cell.dayLabel:SetTextColor(P.text[1], P.text[2], P.text[3])
-                cell.todayOverlay:Hide()
+                cell:SetToday(false)
             end
 
             -- Events — optionally filter out Blizzard system events (holidays, lockouts)
@@ -863,8 +775,7 @@ function Calendar:Refresh()
                 local ev = events[slot]
                 if ev then
                     local catColor = P[ev.category] or P.other
-                    row:SetBackdropColor(catColor[1] * 0.6, catColor[2] * 0.6, catColor[3] * 0.6, 0.7)
-                    row:SetBackdropBorderColor(catColor[1], catColor[2], catColor[3], 0.6)
+                    K.Recolor(row, { catColor[1] * 0.6, catColor[2] * 0.6, catColor[3] * 0.6, 0.7 }, { catColor[1], catColor[2], catColor[3], 0.6 })   -- data colour: the event's category
 
                     -- Pick what time to show prominently — use creator-aware conversion
                     local db = VC:GetDB()

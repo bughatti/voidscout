@@ -14,6 +14,7 @@ local ContextMenu = VC:NewModule("ContextMenu")
 VC.ContextMenu = ContextMenu
 
 local P = VC.palette
+local K = scoutNS.Kit   -- the Void look (VoidKit.lua)
 local menu
 
 local ITEM_H = 22
@@ -24,18 +25,16 @@ local WIDE_W   = 320       -- scrollable menu width (room for long labels + scro
 
 local function build()
     if menu then return menu end
-    menu = CreateFrame("Frame", "VoidCalendarContextMenu", UIParent, "BackdropTemplate")
+    menu = CreateFrame("Frame", "VoidCalendarContextMenu", UIParent)
     menu:SetFrameStrata("TOOLTIP")
     menu:SetClampedToScreen(true)  -- cursor-anchored: keep it on-screen near edges
     menu:SetSize(200, 90)
-    VC:CreateBackdrop(menu, "dark")
-    menu:SetBackdropColor(0, 0, 0, 0.95)
-    menu:SetBackdropBorderColor(P.accent[1], P.accent[2], P.accent[3], 0.7)
+    K.Popup(menu, 8)   -- the kit's floating box
     menu:Hide()
     menu._items = {}
 
     -- Scroll container (shown only when items > maxVisible)
-    local scroll = CreateFrame("ScrollFrame", "VoidCalendarContextMenuScroll", menu, "UIPanelScrollFrameTemplate")
+    local scroll = K.Scroll(menu, "VoidCalendarContextMenuScroll")   -- the kit's scroll box
     scroll:SetPoint("TOPLEFT", 4, -4)
     scroll:SetPoint("BOTTOMRIGHT", -24, 4)
     local content = CreateFrame("Frame", nil, scroll)
@@ -78,7 +77,8 @@ end
 
 local function makeItem(parent, idx, label, onClick, isSeparator)
     if not parent._items[idx] then
-        local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
+        local b = CreateFrame("Button", nil, parent)
+        K.Box(b, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 5)   -- lit on hover (selection navy)
         local lbl = b:CreateFontString(nil, "OVERLAY")
         VC:SetFont(lbl, 11, "")
         lbl:SetPoint("LEFT", 8, 0)
@@ -87,13 +87,8 @@ local function makeItem(parent, idx, label, onClick, isSeparator)
         lbl:SetWordWrap(false)        -- never wrap; truncate if too long
         lbl:SetNonSpaceWrap(false)
         b._lbl = lbl
-        local hl = b:CreateTexture(nil, "BACKGROUND")
-        hl:SetAllPoints()
-        hl:SetColorTexture(P.accent[1], P.accent[2], P.accent[3], 0.2)
-        hl:Hide()
-        b._hl = hl
-        b:SetScript("OnEnter", function() if not b._isSep then hl:Show() end end)
-        b:SetScript("OnLeave", function() hl:Hide() end)
+        b:SetScript("OnEnter", function() if not b._isSep then K.Recolor(b, K.SEL, K.EDGE) end end)
+        b:SetScript("OnLeave", function() K.Recolor(b, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }) end)
         parent._items[idx] = b
     end
     local b = parent._items[idx]

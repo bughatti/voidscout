@@ -225,6 +225,7 @@ local EventDetail = VC:NewModule("EventDetail")
 VC.EventDetail = EventDetail
 
 local P = VC.palette
+local K = scoutNS.Kit   -- the Void look (VoidKit.lua)
 
 ----------------------------------------------------------------------
 -- Plugin Button API — other Void addons register here to add buttons
@@ -328,11 +329,12 @@ local inviteRows = {}  -- visible invite row pool
 local function BuildFrame()
     if frame then return frame end
 
-    frame = CreateFrame("Frame", "VoidCalendarEventDetail", UIParent, "BackdropTemplate")
+    frame = CreateFrame("Frame", "VoidCalendarEventDetail", UIParent)
     frame:SetSize(440, 520)
     frame:SetFrameStrata("DIALOG")  -- above calendar
     frame:SetFrameLevel(200)
-    VC:CreateBackdrop(frame)
+    -- the Void window (kit): title bar (the event's title), close cross
+    K.Window(frame, { onClose = function() EventDetail:Hide() end })
     frame:Hide()
 
     -- Position: center of screen by default
@@ -346,53 +348,26 @@ local function BuildFrame()
     frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
     ns.Move(frame, { db = function() return VoidScoutCalendarDB end, key = "eventDetail" })   -- drag + kept after a restart (VoidMove.lua)
 
-    -- Header (accent strip)
-    local header = CreateFrame("Frame", nil, frame, "BackdropTemplate")
-    VC:CreateBackdrop(header, "dark")
-    -- Constrain header to LEFT CONTENT AREA only (460 wide). Right side
-    -- of the popup is reserved for the class roster panel.
+    -- Header: the kit's title bar (frame.title, frame.close). This empty frame holds its place (the rows
+    -- below and the plugin-row clamp in Refresh anchor to it).
+    local header = CreateFrame("Frame", nil, frame)
     header:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -6)
     header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -6, -6)
-    header:SetHeight(40)
-    header:SetBackdropColor(P.accentDim[1] * 0.3, P.accentDim[2] * 0.3, P.accentDim[3] * 0.3, 0.6)
-    header:SetBackdropBorderColor(P.accent[1], P.accent[2], P.accent[3], 0.6)
+    header:SetHeight(frame.top - 2)
     frame.header = header
 
-    -- Title — RIGHT anchor will be re-pointed to the plugin row's LEFT
+    -- Title: the window's own (frame.title). Its RIGHT end is re-pointed to the plugin row's LEFT
     -- after pluginRow is created below, so the title can never overlap
     -- with action buttons or plugin chips. Stays LEFT-justified, gets
     -- truncated visually by the FontString boundary.
-    local title = header:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(title, 14, "OUTLINE")
-    title:SetPoint("LEFT", 10, 0)
-    title:SetPoint("RIGHT", -34, 0)
-    title:SetJustifyH("LEFT")
-    title:SetWordWrap(false)  -- truncate instead of wrap when space runs out
-    title:SetTextColor(P.text[1], P.text[2], P.text[3])
-    frame.title = title
-
-    -- Close button (X)
-    local closeBtn = CreateFrame("Button", nil, header)
-    closeBtn:SetSize(24, 24)
-    closeBtn:SetPoint("RIGHT", -2, 0)
-    closeBtn:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
-    closeBtn:SetPushedTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Down")
-    closeBtn:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight")
-    local closeX = closeBtn:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(closeX, 13, "OUTLINE")
-    closeX:SetPoint("CENTER")
-    closeX:SetText("X")
-    closeX:SetTextColor(1, 0.5, 0.5)
-    closeBtn:SetScript("OnClick", function() EventDetail:Hide() end)
+    local title = frame.title
 
     -- Time row (server + local side by side)
-    local timeRow = CreateFrame("Frame", nil, frame, "BackdropTemplate")
-    VC:CreateBackdrop(timeRow, "dark")
+    local timeRow = CreateFrame("Frame", nil, frame)
     timeRow:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -4)
     timeRow:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -4)
     timeRow:SetHeight(46)
-    timeRow:SetBackdropColor(0, 0, 0, 0.4)
-    timeRow:SetBackdropBorderColor(P.border[1], P.border[2], P.border[3], 0.3)
+    K.Box(timeRow, K.CARD, K.EDGE, 6)
 
     local serverLbl = timeRow:CreateFontString(nil, "OVERLAY")
     VC:SetFont(serverLbl, 9, "")
@@ -455,10 +430,11 @@ local function BuildFrame()
     local ddContainer = CreateFrame("Frame", nil, reminderRow)
     ddContainer:SetSize(170, 22)
     ddContainer:SetPoint("LEFT", remLbl, "RIGHT", 8, 0)
-    local ddBtn = CreateFrame("Button", nil, ddContainer, "BackdropTemplate")
+    local ddBtn = CreateFrame("Button", nil, ddContainer)
     ddBtn:SetAllPoints()
-    VC:CreateBackdrop(ddBtn, "dark")
-    ddBtn:SetBackdropColor(0, 0, 0, 0.6)
+    K.Box(ddBtn, K.FIELD, K.EDGE, 6)
+    ddBtn:SetScript("OnEnter", function(s) K.Recolor(s, nil, { K.A[1], K.A[2], K.A[3], 0.9 }) end)
+    ddBtn:SetScript("OnLeave", function(s) K.Recolor(s, nil, K.EDGE) end)
     local ddLbl = ddBtn:CreateFontString(nil, "OVERLAY")
     VC:SetFont(ddLbl, 11, "")
     ddLbl:SetPoint("LEFT", 6, 0)
@@ -493,15 +469,16 @@ local function BuildFrame()
     ddBtn:SetScript("OnClick", function()
         if ddMenu and ddMenu:IsShown() then ddMenu:Hide() return end
         if not ddMenu then
-            ddMenu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+            ddMenu = CreateFrame("Frame", nil, UIParent)
             ddMenu:SetFrameStrata("TOOLTIP")
-            VC:CreateBackdrop(ddMenu, "dark")
             local opts = VC.Reminders and VC.Reminders.OFFSETS or {}
             ddMenu:SetSize(170, #opts * 18 + 6)
+            K.Popup(ddMenu, 8)   -- the kit's floating box
             ddMenu:Hide()
             for i, opt in ipairs(opts) do
-                local item = CreateFrame("Button", nil, ddMenu, "BackdropTemplate")
+                local item = CreateFrame("Button", nil, ddMenu)
                 item:SetHeight(18)
+                K.Box(item, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 5)   -- lit on hover (selection navy)
                 item:SetPoint("LEFT", ddMenu, "LEFT", 3, 0)
                 item:SetPoint("RIGHT", ddMenu, "RIGHT", -3, 0)
                 item:SetPoint("TOP", ddMenu, "TOP", 0, -3 - (i-1) * 18)
@@ -510,12 +487,8 @@ local function BuildFrame()
                 itemLbl:SetPoint("LEFT", 6, 0)
                 itemLbl:SetText(opt.label)
                 itemLbl:SetTextColor(P.text[1], P.text[2], P.text[3])
-                local hl = item:CreateTexture(nil, "BACKGROUND")
-                hl:SetAllPoints()
-                hl:SetColorTexture(P.accent[1], P.accent[2], P.accent[3], 0.2)
-                hl:Hide()
-                item:SetScript("OnEnter", function() hl:Show() end)
-                item:SetScript("OnLeave", function() hl:Hide() end)
+                item:SetScript("OnEnter", function(s) K.Recolor(s, K.SEL, K.EDGE) end)
+                item:SetScript("OnLeave", function(s) K.Recolor(s, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }) end)
                 item:SetScript("OnClick", function()
                     ddContainer._value = opt.value
                     setDdLabel(opt.value)
@@ -547,7 +520,7 @@ local function BuildFrame()
     frame.reminderDropdown = ddContainer
 
     -- Description (scrollable text)
-    local descFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+    local descFrame = K.Scroll(frame)   -- the kit's scroll box
     descFrame:SetPoint("TOPLEFT", reminderRow, "BOTTOMLEFT", 0, -6)
     -- Stop at left content boundary (460) — the right panel has the roster
     descFrame:SetPoint("RIGHT", frame, "RIGHT", -24, 0)
@@ -575,7 +548,7 @@ local function BuildFrame()
     frame.invitesHdr = invitesHdr
 
     -- Invite list (scrollable)
-    local listScroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+    local listScroll = K.Scroll(frame)   -- the kit's scroll box
     listScroll:SetPoint("TOPLEFT", invitesHdr, "BOTTOMLEFT", 0, -4)
     -- Left content area stops at x=460 to leave 130px for class roster on the right
     listScroll:SetPoint("RIGHT", frame, "RIGHT", -24, 0)
@@ -651,21 +624,12 @@ local function BuildFrame()
     btnRow:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -6, 8)
     btnRow:SetHeight(36)
 
+    -- the kit's pill; the answer's colour stays in its words (green accept, red decline, ...)
     local function makeBtn(label, color, handler)
-        local b = CreateFrame("Button", nil, btnRow, "BackdropTemplate")
-        b:SetSize(95, 28)
-        VC:CreateBackdrop(b, "dark")
-        b:SetBackdropColor(color[1] * 0.5, color[2] * 0.5, color[3] * 0.5, 0.9)
-        b:SetBackdropBorderColor(color[1], color[2], color[3], 0.7)
-        local lbl = b:CreateFontString(nil, "OVERLAY")
-        VC:SetFont(lbl, 11, "OUTLINE")
-        lbl:SetPoint("CENTER")
-        lbl:SetText(label)
-        lbl:SetTextColor(1, 1, 1)
-        b:SetScript("OnEnter", function() b:SetBackdropColor(color[1] * 0.8, color[2] * 0.8, color[3] * 0.8, 1) end)
-        b:SetScript("OnLeave", function() b:SetBackdropColor(color[1] * 0.5, color[2] * 0.5, color[3] * 0.5, 0.9) end)
-        b:SetScript("OnClick", handler)
-        b.lbl = lbl  -- expose so Refresh() can relabel (button has no native SetText)
+        local b = K.Button(btnRow, label, 95, handler)
+        b:SetHeight(28)
+        b.text:SetTextColor(0.5 + color[1] * 0.5, 0.5 + color[2] * 0.5, 0.5 + color[3] * 0.5)
+        b.lbl = b.text  -- expose so Refresh() can relabel (button has no native SetText)
         -- Convenience shim so callers can just say `btn:SetText(...)` —
         -- the bug bit Refresh() because backdrop buttons have no SetText.
         b.SetText = function(self, t) if self.lbl then self.lbl:SetText(t) end end
@@ -686,47 +650,17 @@ local function BuildFrame()
 
     -- Edit button — only enabled for events the user can edit (creator/moderator).
     -- Sits in the top-right of the popup near the close button.
-    local btnEdit = CreateFrame("Button", nil, frame, "BackdropTemplate")
-    btnEdit:SetSize(60, 22)
-    btnEdit:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -56, -14)
-    VC:CreateBackdrop(btnEdit, "dark")
-    btnEdit:SetBackdropColor(0.15, 0.35, 0.6, 0.95)
-    btnEdit:SetBackdropBorderColor(P.accent[1], P.accent[2], P.accent[3], 0.8)
-    local editLbl = btnEdit:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(editLbl, 11, "OUTLINE")
-    editLbl:SetPoint("CENTER")
-    editLbl:SetText("Edit")
-    editLbl:SetTextColor(1, 1, 1)
-    btnEdit:SetScript("OnEnter", function(self) self:SetBackdropColor(0.25, 0.5, 0.8, 1) end)
-    btnEdit:SetScript("OnLeave", function(self) self:SetBackdropColor(0.15, 0.35, 0.6, 0.95) end)
-    btnEdit:SetScript("OnClick", function() EventDetail:OpenEditor() end)
+    local btnEdit = K.Button(frame, "Edit", 60, function() EventDetail:OpenEditor() end)
+    btnEdit:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -36, -5)   -- in the kit's title bar, left of its close cross
     btnEdit:Hide()  -- Refresh() shows it only when editable
     frame.btnEdit = btnEdit
 
     -- Refresh button — manually re-fetch event data (useful for community events
     -- where Blizzard's auto-update doesn't fire when OTHER players RSVP)
-    local btnRefresh = CreateFrame("Button", nil, frame, "BackdropTemplate")
-    btnRefresh:SetSize(22, 22)
+    local btnRefresh = K.IconButton(frame, "Interface\\Buttons\\UI-RefreshButton", 22, nil,
+        { "Refresh", "Re-fetch event data from server. Use this to see new sign-ups from other players." })
+    btnRefresh.icon:SetSize(14, 14)
     btnRefresh:SetPoint("TOPRIGHT", btnEdit, "TOPLEFT", -4, 0)
-    VC:CreateBackdrop(btnRefresh, "dark")
-    btnRefresh:SetBackdropColor(0.15, 0.35, 0.6, 0.95)
-    btnRefresh:SetBackdropBorderColor(P.accent[1], P.accent[2], P.accent[3], 0.8)
-    local refreshIcon = btnRefresh:CreateTexture(nil, "ARTWORK")
-    refreshIcon:SetSize(14, 14)
-    refreshIcon:SetPoint("CENTER")
-    refreshIcon:SetTexture("Interface\\Buttons\\UI-RefreshButton")
-    btnRefresh:SetScript("OnEnter", function(self)
-        self:SetBackdropColor(0.25, 0.5, 0.8, 1)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:SetText("Refresh", 1, 1, 1)
-        GameTooltip:AddLine("Re-fetch event data from server.", 0.85, 0.85, 0.9, true)
-        GameTooltip:AddLine("Use this to see new sign-ups from other players.", 0.85, 0.85, 0.9, true)
-        GameTooltip:Show()
-    end)
-    btnRefresh:SetScript("OnLeave", function(self)
-        self:SetBackdropColor(0.15, 0.35, 0.6, 0.95)
-        GameTooltip:Hide()
-    end)
     btnRefresh:SetScript("OnClick", function()
         if not (currentMonthOffset and currentDay and currentEventIdx) then return end
         -- Force a server refetch (bypasses the 1s rate limit). EventStore
@@ -740,19 +674,9 @@ local function BuildFrame()
     -- "Invite" button — owner-only. Iterates the event's accepted/tentative
     -- invite list and party-invites everyone not already in the group. Safe
     -- to spam; the in-group skip means re-clicks only catch newcomers.
-    local btnInvite = CreateFrame("Button", nil, frame, "BackdropTemplate")
-    btnInvite:SetSize(70, 22)
+    local btnInvite = K.Button(frame, "Invite", 70)
     btnInvite:SetPoint("TOPRIGHT", btnRefresh, "TOPLEFT", -4, 0)
-    VC:CreateBackdrop(btnInvite, "dark")
-    btnInvite:SetBackdropColor(0.10, 0.45, 0.20, 0.95)
-    btnInvite:SetBackdropBorderColor(0.20, 0.85, 0.40, 0.85)
-    local inviteLbl = btnInvite:CreateFontString(nil, "OVERLAY")
-    VC:SetFont(inviteLbl, 11, "OUTLINE")
-    inviteLbl:SetPoint("CENTER")
-    inviteLbl:SetText("Invite")
-    inviteLbl:SetTextColor(0.7, 1, 0.7)
-    btnInvite:SetScript("OnEnter", function(self)
-        self:SetBackdropColor(0.15, 0.60, 0.25, 1)
+    btnInvite:HookScript("OnEnter", function(self)   -- the kit's hover stays; the tooltip on top
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText("Invite to group", 1, 1, 1)
         GameTooltip:AddLine("Sends a party invite to everyone who Accepted,", 0.85, 0.85, 0.9, true)
@@ -761,8 +685,7 @@ local function BuildFrame()
         GameTooltip:AddLine("clicking again only catches new accepts.", 0.7, 0.7, 0.7, true)
         GameTooltip:Show()
     end)
-    btnInvite:SetScript("OnLeave", function(self)
-        self:SetBackdropColor(0.10, 0.45, 0.20, 0.95)
+    btnInvite:HookScript("OnLeave", function()
         GameTooltip:Hide()
     end)
     btnInvite:SetScript("OnClick", function() EventDetail:InviteAccepted() end)
@@ -788,8 +711,8 @@ local function BuildFrame()
     -- Note: anchored to pluginRow (a child of frame) from title (child of
     -- header). WoW allows cross-parent anchors at the same strata.
     title:ClearAllPoints()
-    title:SetPoint("LEFT", header, "LEFT", 10, 0)
-    title:SetPoint("RIGHT", pluginRow, "LEFT", -8, 0)
+    title:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -10)   -- where the kit puts a window's title (header LEFT + 10)
+    title:SetPoint("TOPRIGHT", pluginRow, "TOPLEFT", -8, -5)
 
     -- With plugin buttons (VoidPug's "Open / Link Pug") the title can shrink to "Heroi..." (seen on
     -- retail 2026-12-05): hover it for the whole title. Drags pass on to the window, so it still moves.
@@ -816,11 +739,9 @@ end
 ----------------------------------------------------------------------
 local function GetInviteRow(parent, index)
     if inviteRows[index] then return inviteRows[index] end
-    local row = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    VC:CreateBackdrop(row, "dark")
+    local row = CreateFrame("Frame", nil, parent)
     row:SetHeight(20)
-    row:SetBackdropColor(0, 0, 0, 0.3)
-    row:SetBackdropBorderColor(P.border[1], P.border[2], P.border[3], 0.15)
+    K.Box(row, K.ROW, { K.A[1], K.A[2], K.A[3], 0.15 }, 4)
 
     row.classIcon = row:CreateTexture(nil, "OVERLAY")
     row.classIcon:SetSize(16, 16)
@@ -1206,17 +1127,8 @@ function EventDetail:Refresh()
             if show then
                 local btn = frame._pluginButtonFrames[name]
                 if not btn then
-                    btn = CreateFrame("Button", nil, frame.pluginRow, "BackdropTemplate")
-                    btn:SetSize(140, 22)
-                    VC:CreateBackdrop(btn, "dark")
-                    btn:SetBackdropColor(0.10, 0.30, 0.45, 0.95)
-                    btn:SetBackdropBorderColor(P.accent[1], P.accent[2], P.accent[3], 0.8)
-                    local lbl = btn:CreateFontString(nil, "OVERLAY")
-                    VC:SetFont(lbl, 11, "OUTLINE")
-                    lbl:SetPoint("CENTER")
-                    btn._lbl = lbl
-                    btn:SetScript("OnEnter", function(self) self:SetBackdropColor(0.15, 0.45, 0.65, 1) end)
-                    btn:SetScript("OnLeave", function(self) self:SetBackdropColor(0.10, 0.30, 0.45, 0.95) end)
+                    btn = K.Button(frame.pluginRow, "", 140)
+                    btn._lbl = btn.text
                     frame._pluginButtonFrames[name] = btn
                 end
                 btn._lbl:SetText(reg.label or name)

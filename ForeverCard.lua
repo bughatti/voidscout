@@ -15,6 +15,7 @@ if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout 
 if (select(4, GetBuildInfo()) or 0) >= 100000 then return end
 
 local _, ns = ...
+local K = ns.Kit   -- the Void look (VoidKit.lua)
 local C = {}
 VoidScout = VoidScout or {}
 VoidScout.ForeverCard = C
@@ -146,16 +147,9 @@ end
 local W, PAD, ROW = 240, 9, 15
 
 local function newCard(name)
-    local p = CreateFrame("Frame", name, UIParent, "BackdropTemplate")
+    local p = CreateFrame("Frame", name, UIParent)
     p:SetWidth(W)
-    p:SetBackdrop({
-        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true, tileSize = 16, edgeSize = 12,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    p:SetBackdropColor(0, 0, 0, 0.88)
-    p:SetBackdropBorderColor(0.5, 0.5, 0.5, 0.9)
+    K.Popup(p, 8)   -- the Void look: the kit's floating box
     p:SetFrameStrata("DIALOG")
     p:SetClampedToScreen(true)
     p.lines = {}
@@ -173,6 +167,9 @@ local function line(p, i)
         l.right = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         l.right:SetJustifyH("RIGHT")
         l.div = p:CreateTexture(nil, "ARTWORK")
+        l.div:SetTexture("Interface\\Buttons\\WHITE8X8")
+        l.div:SetVertexColor(K.A[1], K.A[2], K.A[3], 0.35)   -- the kit's divider: an icy 1 px line
+        K.Hairline(l.div, "h")
         p.lines[i] = l
     end
     return l
@@ -189,7 +186,7 @@ local function fill(p, d, isMe)
             l.left:Hide(); l.right:Hide()
             l.div:ClearAllPoints()
             l.div:SetPoint("TOPLEFT", PAD, y - 4); l.div:SetPoint("TOPRIGHT", -PAD, y - 4)
-            l.div:SetHeight(1); l.div:SetColorTexture(0.7, 0.6, 0, 0.6); l.div:Show()
+            l.div:Show()
             y = y - 9
             return l
         end
@@ -300,8 +297,8 @@ function C:ToggleMine()
     if not mineCard.moveSet then
         mineCard.moveSet = true
         mineCard:SetPoint("CENTER", 0, 100)
-        local close = CreateFrame("Button", nil, mineCard, "UIPanelCloseButton")
-        close:SetSize(20, 20); close:SetPoint("TOPRIGHT", 2, 2)
+        local close = K.Close(mineCard, function() mineCard:Hide() end)   -- the kit's close cross
+        close:SetSize(20, 20); close:ClearAllPoints(); close:SetPoint("TOPRIGHT", -4, -4)
         if ns.Move then ns.Move(mineCard, { db = function() return VoidScoutDB end, key = "foreverMyCard" }) end
     end
     local me = myKey() or C.KeyFor(GetUnitName("player", false))

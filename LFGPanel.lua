@@ -9,6 +9,7 @@
 
 local _, scoutNS = ...
 if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
+local K = scoutNS.Kit   -- the Void look (VoidKit.lua)
 local mod = {}
 VoidScout.LFGPanel = mod
 
@@ -376,16 +377,9 @@ end
 -- Returns a frame with :SetData(profile) method.
 ----------------------------------------------------------------------
 local function CreateProfilePanel(name, parent)
-    local p = CreateFrame("Frame", name, parent, "BackdropTemplate")
+    local p = CreateFrame("Frame", name, parent)
     p:SetWidth(PROFILE_WIDTH)
-    p:SetBackdrop({
-        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true, tileSize = 16, edgeSize = 12,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    p:SetBackdropColor(0, 0, 0, 0.75)        -- transparent dark
-    p:SetBackdropBorderColor(0.5, 0.5, 0.5, 0.8)  -- subtle grey border
+    K.Popup(p, 8)   -- the Void look: the kit's floating box beside the Group Finder
 
     -- Header: name (class colored) right under the top edge
     p.name = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -398,10 +392,10 @@ local function CreateProfilePanel(name, parent)
     p.meta:SetPoint("TOPLEFT", p.name, "BOTTOMLEFT", 0, -2)
 
     p.divTop = p:CreateTexture(nil, "ARTWORK")
-    p.divTop:SetColorTexture(0.7, 0.6, 0.0, 0.6)
+    p.divTop:SetColorTexture(K.A[1], K.A[2], K.A[3], 0.35)   -- the kit divider: icy
     p.divTop:SetPoint("TOPLEFT", p, "TOPLEFT", SECTION_PAD, -42)
     p.divTop:SetPoint("TOPRIGHT", p, "TOPRIGHT", -SECTION_PAD, -42)
-    p.divTop:SetHeight(1)
+    K.Hairline(p.divTop, "h")
 
     -- ── VoidScout section ──
     p.vsHdr = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -430,10 +424,10 @@ local function CreateProfilePanel(name, parent)
     p.declVal:SetJustifyH("RIGHT")
 
     p.divAxes = p:CreateTexture(nil, "ARTWORK")
-    p.divAxes:SetColorTexture(0.4, 0.4, 0.4, 0.5)
+    p.divAxes:SetColorTexture(K.A[1], K.A[2], K.A[3], 0.18)   -- a quieter kit divider
     p.divAxes:SetPoint("TOPLEFT", p, "TOPLEFT", SECTION_PAD, -100)
     p.divAxes:SetPoint("TOPRIGHT", p, "TOPRIGHT", -SECTION_PAD, -100)
-    p.divAxes:SetHeight(1)
+    K.Hairline(p.divAxes, "h")
 
     -- 7 axis rows
     local AXES = {"Damage", "Interrupts", "Dispels", "Avoidance", "Activity", "Survival", "Teamwork"}
@@ -453,10 +447,10 @@ local function CreateProfilePanel(name, parent)
     end
 
     p.divExt = p:CreateTexture(nil, "ARTWORK")
-    p.divExt:SetColorTexture(0.7, 0.6, 0.0, 0.6)
+    p.divExt:SetColorTexture(K.A[1], K.A[2], K.A[3], 0.35)   -- the kit divider: icy
     p.divExt:SetPoint("TOPLEFT", p, "TOPLEFT", SECTION_PAD, rowY - 4)
     p.divExt:SetPoint("TOPRIGHT", p, "TOPRIGHT", -SECTION_PAD, rowY - 4)
-    p.divExt:SetHeight(1)
+    K.Hairline(p.divExt, "h")
 
     -- Raid progress section (per-raid N/H/M)
     p.raidHdr = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -501,10 +495,10 @@ local function CreateProfilePanel(name, parent)
 
     -- Divider between raid progress and Dungeons/M+
     p.divMp = p:CreateTexture(nil, "ARTWORK")
-    p.divMp:SetColorTexture(0.7, 0.6, 0.0, 0.6)
+    p.divMp:SetColorTexture(K.A[1], K.A[2], K.A[3], 0.35)   -- the kit divider: icy
     p.divMp:SetPoint("TOPLEFT", p, "TOPLEFT", SECTION_PAD, raidEndY - 4)
     p.divMp:SetPoint("TOPRIGHT", p, "TOPRIGHT", -SECTION_PAD, raidEndY - 4)
-    p.divMp:SetHeight(1)
+    K.Hairline(p.divMp, "h")
 
     -- Dungeons/M+ section
     p.mpHdr = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -536,10 +530,10 @@ local function CreateProfilePanel(name, parent)
 
     -- Divider between Dungeons/M+ and Probability Score
     p.divProb = p:CreateTexture(nil, "ARTWORK")
-    p.divProb:SetColorTexture(0.7, 0.6, 0.0, 0.6)
+    p.divProb:SetColorTexture(K.A[1], K.A[2], K.A[3], 0.35)   -- the kit divider: icy
     p.divProb:SetPoint("TOPLEFT", p, "TOPLEFT", SECTION_PAD, raidEndY - 64)
     p.divProb:SetPoint("TOPRIGHT", p, "TOPRIGHT", -SECTION_PAD, raidEndY - 64)
-    p.divProb:SetHeight(1)
+    K.Hairline(p.divProb, "h")
 
     -- Probability Score section: headline + 4 coaching lines.
     -- Score = chance to time the current LFG-context key+dungeon.
@@ -574,10 +568,10 @@ local function CreateProfilePanel(name, parent)
 
     -- Divider between Probability and Achievements
     p.divAch = p:CreateTexture(nil, "ARTWORK")
-    p.divAch:SetColorTexture(0.7, 0.6, 0.0, 0.6)
+    p.divAch:SetColorTexture(K.A[1], K.A[2], K.A[3], 0.35)   -- the kit divider: icy
     p.divAch:SetPoint("TOPLEFT", p, "TOPLEFT", SECTION_PAD, raidEndY - 168)
     p.divAch:SetPoint("TOPRIGHT", p, "TOPRIGHT", -SECTION_PAD, raidEndY - 168)
-    p.divAch:SetHeight(1)
+    K.Hairline(p.divAch, "h")
 
     -- Achievements section (CE/AOTC/KSH from PlayerScan inspect cache)
     p.achHdr = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -594,10 +588,10 @@ local function CreateProfilePanel(name, parent)
 
     -- Footer divider — repositioned by SetData when badges expand
     p.divFoot = p:CreateTexture(nil, "ARTWORK")
-    p.divFoot:SetColorTexture(0.4, 0.4, 0.4, 0.4)
+    p.divFoot:SetColorTexture(K.A[1], K.A[2], K.A[3], 0.18)   -- a quieter kit divider
     p.divFoot:SetPoint("TOPLEFT", p, "TOPLEFT", SECTION_PAD, raidEndY - 224)
     p.divFoot:SetPoint("TOPRIGHT", p, "TOPRIGHT", -SECTION_PAD, raidEndY - 224)
-    p.divFoot:SetHeight(1)
+    K.Hairline(p.divFoot, "h")
 
     p._baseRowY    = rowY
     p._badgesY     = raidEndY - 196
@@ -1211,28 +1205,25 @@ local function CreateHeaderToggle()
     local parent = sp or LFGListFrame
     if not parent then return nil end
 
-    headerCheck = CreateFrame("CheckButton", "VoidScoutHeaderToggle", parent, "UICheckButtonTemplate")
-    headerCheck:SetSize(20, 20)
-    if refreshBtn then
-        headerCheck:SetPoint("RIGHT", refreshBtn, "LEFT", -22, 0)
-    else
-        headerCheck:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -30, -4)
-    end
-
-    local lbl = headerCheck:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    lbl:SetText("VS")
-    lbl:SetTextColor(1, 0.82, 0)
-    lbl:SetPoint("LEFT", headerCheck, "RIGHT", 0, 1)
-
-    headerCheck:SetChecked(VoidScoutDB.enabled and true or false)
-    headerCheck:SetScript("OnClick", function(self)
-        VoidScoutDB.enabled = self:GetChecked() and true or false
+    -- the kit's tick box (same spot: its middle where the old 20 px box's was)
+    headerCheck = K.Check(parent, "VS", function(_, on)
+        VoidScoutDB.enabled = on and true or false
         if myPanel then
             if VoidScoutDB.enabled then myPanel:Show() else myPanel:Hide() end
         end
         if not VoidScoutDB.enabled and theirPanel then theirPanel:Hide() end
         if VoidScoutDB.enabled then SuppressExternalOverlays(); RefreshMyPanel() end
     end)
+    _G.VoidScoutHeaderToggle = headerCheck   -- the old global name, kept
+    if refreshBtn then
+        headerCheck:SetPoint("RIGHT", refreshBtn, "LEFT", -24, 0)
+    else
+        headerCheck:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -32, -6)
+    end
+    headerCheck.label:SetFontObject("GameFontNormalSmall")
+    headerCheck.label:SetTextColor(1, 0.82, 0)
+    headerCheck.label:SetPoint("LEFT", headerCheck, "RIGHT", 2, 1)
+    headerCheck:SetChecked(VoidScoutDB.enabled and true or false)
     headerCheck:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText("VoidScout", 1, 0.82, 0)

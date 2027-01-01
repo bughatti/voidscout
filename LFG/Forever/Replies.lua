@@ -17,6 +17,7 @@
 local _, scoutNS = ...
 if scoutNS.lfgOff == true then return end   -- VoidScout Parts.lua: the Looking for group part is off, or the old full VoidLFG still runs it
 local ns = (rawget(scoutNS, "LFG") or scoutNS)
+local K = scoutNS.Kit   -- the Void look (VoidKit.lua)
 local F = ns.F
 local B = F.Board
 local U = B.UI
@@ -325,25 +326,18 @@ local function build(board)
     if panel then return panel end
     local W = U.W - U.SIDE_W - 30
     panel = CreateFrame("Frame", nil, board)
-    B.PixelBox(panel)
-    panel:SetBackdropColor(0.06, 0.06, 0.09, 0.99)
-    panel:SetBackdropBorderColor(0, 0.78, 1, 0.9)
     panel:SetSize(W, 58 + ROWS * 34 + 10)
+    K.Window(panel, { title = "Replies" })   -- the kit's window: title bar, close cross, hairline
     panel:SetPoint("TOPLEFT", board, "TOPLEFT", U.SIDE_W + 15, U.LIST_TOP + 30)
     panel:SetFrameLevel(board:GetFrameLevel() + 40)
     panel:EnableMouse(true)
     panel:Hide()
-    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    title:SetPoint("TOPLEFT", 12, -10); title:SetText("Replies")
-    panel.title = title
+    local title = panel.title
     panel.hint = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    panel.hint:SetPoint("LEFT", title, "RIGHT", 12, 0); panel.hint:SetPoint("RIGHT", -150, 0)
+    panel.hint:SetPoint("LEFT", title, "LEFT", title:GetStringWidth() + 12, 0); panel.hint:SetPoint("RIGHT", -150, 0)
     panel.hint:SetJustifyH("LEFT"); panel.hint:SetWordWrap(false)
-    local close = U.flatButton(panel, 20, 20, "x")
-    close:SetPoint("TOPRIGHT", -8, -7)
-    close:SetScript("OnClick", function() panel:Hide() end)
     panel.route = U.flatButton(panel, 100, 20, "Out of chat")
-    panel.route:SetPoint("RIGHT", close, "LEFT", -6, 0)
+    panel.route:SetPoint("RIGHT", panel.close, "LEFT", -6, 0)
     panel.route:SetScript("OnClick", function() cdb().routeWhispers = not routeOn(); B.RefreshReplies() end)
     U.tip(panel.route, { "Out of chat", "On: whispers from people answering your listing / post stay out of your chat",
         "windows and live here. Friends, guild, your group and people you whispered first always stay in chat." })
@@ -388,8 +382,7 @@ local function build(board)
         r:SetHeight(32)
         r:SetPoint("TOPLEFT", 10, -58 - (i - 1) * 34)
         r:SetPoint("RIGHT", -10, 0)
-        r.bg = r:CreateTexture(nil, "BACKGROUND")
-        r.bg:SetAllPoints(); r.bg:SetColorTexture(1, 1, 1, (i % 2 == 0) and 0.035 or 0.015)
+        K.Box(r, K.CARD, K.EDGE, 6)
         r.x = U.flatButton(r, 18, 18, "x"); r.x:SetPoint("RIGHT", -4, 0)
         r.no = U.flatButton(r, 64, 20, "No thanks"); r.no:SetPoint("RIGHT", r.x, "LEFT", -4, 0)
         r.who = U.flatButton(r, 40, 20, "Who"); r.who:SetPoint("RIGHT", r.no, "LEFT", -4, 0)
@@ -443,9 +436,11 @@ local function build(board)
     conv.text = conv:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     conv.text:SetPoint("TOPLEFT", 4, -28); conv.text:SetPoint("BOTTOMRIGHT", -4, 34)
     conv.text:SetJustifyH("LEFT"); conv.text:SetJustifyV("BOTTOM"); conv.text:SetSpacing(3)
-    local box = CreateFrame("EditBox", nil, conv, "InputBoxTemplate")
-    box:SetHeight(22); box:SetPoint("BOTTOMLEFT", 6, 4); box:SetPoint("BOTTOMRIGHT", -2, 4)
+    local box = CreateFrame("EditBox", nil, conv)
+    box:SetHeight(22); box:SetPoint("BOTTOMLEFT", 2, 4); box:SetPoint("BOTTOMRIGHT", -2, 4)
     box:SetAutoFocus(false); box:SetMaxLetters(255)
+    box:SetFontObject("ChatFontNormal"); box:SetTextInsets(6, 6, 0, 0)
+    K.Field(box, 6)
     box:SetScript("OnEnterPressed", function(self)
         local s = self:GetText()
         if openThread and s and s ~= "" then whisper(openThread, s) end
@@ -565,10 +560,8 @@ end
 local function buildAlert()
     if alert then return alert end
     local f = CreateFrame("Button", "VoidLFGReplyAlert", UIParent)
-    B.PixelBox(f)
-    f:SetBackdropColor(0.05, 0.05, 0.07, 0.95)
-    f:SetBackdropBorderColor(0, 0.78, 1, 0.9)
     f:SetSize(360, 46)
+    K.Popup(f)   -- the kit's floating box
     f:SetPoint("TOP", UIParent, "TOP", 0, -140)
     f:SetFrameStrata("DIALOG")
     f:SetClampedToScreen(true)

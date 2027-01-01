@@ -59,17 +59,12 @@ if not _G.__VoidBorderHook2 and hooksecurefunc and NineSliceUtil and NineSliceUt
     end)
 end
 local ns = (rawget(scoutNS, "LFG") or scoutNS)
+local K = scoutNS.Kit   -- the Void look (VoidKit.lua): the board window, its panels, buttons, tick boxes
 local F = ns.F
 local B = {}
 F.Board = B
 
--- Boxes with a 1-pixel border that can't lose a side (2026-11-18). Measured live: Blizzard's
--- backdrop edges were set up right (exactly 1 px, snapping off, over a pixel) and still a left /
--- top edge was not drawn at some window positions and drawn at others: four separately placed
--- 1 px pieces are fragile. Here every edge and the fill are placed by anchors only, offset by
--- one pixel, with pixel snapping ON: each side's two boundaries round to whole pixels at least
--- one pixel apart, so a side is never 0 px (in a rare tie it's 2 px). No BackdropTemplate.
--- Gives the frame SetBackdropColor / SetBackdropBorderColor, so callers don't change.
+-- (B.PixelBox, the board's own 1 px box, is gone, 2027-01-01: every box here is the kit's rounded panel)
 -- panels over the list (Whisper text, List me, Replies): opening one closes the others
 B.overlays = {}
 function B.RegisterOverlay(f)
@@ -77,31 +72,6 @@ function B.RegisterOverlay(f)
     f:HookScript("OnShow", function(self)
         for _, o in ipairs(B.overlays) do if o ~= self and o:IsShown() then o:Hide() end end
     end)
-end
-
-function B.PixelBox(f)
-    local px = VoidPX() * 1.01
-    local function tex(layer)
-        local t = f:CreateTexture(nil, layer, nil, -8)
-        t:SetTexture("Interface\\Buttons\\WHITE8X8")
-        if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(true) end
-        return t
-    end
-    local bg = tex("BACKGROUND")
-    bg:SetPoint("TOPLEFT", f, "TOPLEFT", px, -px)
-    bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -px, px)
-    local top, bottom, left, right = tex("BORDER"), tex("BORDER"), tex("BORDER"), tex("BORDER")
-    top:SetPoint("TOPLEFT", f, "TOPLEFT"); top:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", 0, -px)
-    bottom:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, px); bottom:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT")
-    left:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -px); left:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", px, px)
-    right:SetPoint("TOPLEFT", f, "TOPRIGHT", -px, -px); right:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, px)
-    local edges = { top, bottom, left, right }
-    f.pbBg, f.pbEdges = bg, edges
-    f.SetBackdropColor = function(_, r, g, b, a) bg:SetVertexColor(r, g, b, a or 1) end
-    f.SetBackdropBorderColor = function(_, r, g, b, a)
-        for _, t in ipairs(edges) do t:SetVertexColor(r, g, b, a or 1) end
-    end
-    return f
 end
 
 local TAG = "|cff00c7ffVoidScout|r "
@@ -976,23 +946,20 @@ local function setMsg(fs, e)
     if not pcall(fs.SetText, fs, text) then fs:SetText("") end   -- protected listing text: show only
 end
 
--- flat dark button: cyan edge on hover, filled cyan when "on"
+-- the kit's pill (K.Button); "on" = the picked look (selection navy, bright rim), hover lights the rim
 local function paint(b)
     if b.on then
-        b:SetBackdropColor(0, 0.32, 0.45, 1); b:SetBackdropBorderColor(0, 0.78, 1, 1)
+        K.Recolor(b, K.SEL, { K.A[1], K.A[2], K.A[3], 1 })
         b.t:SetTextColor(1, 1, 1)
     else
-        b:SetBackdropColor(0.11, 0.11, 0.15, 1)
-        b:SetBackdropBorderColor(b.hover and 0 or 0.28, b.hover and 0.78 or 0.28, b.hover and 1 or 0.34, 1)
+        K.Recolor(b, K.ROW, { K.A[1], K.A[2], K.A[3], b.hover and 1 or 0.55 })
         b.t:SetTextColor(b:IsEnabled() and 0.9 or 0.45, b:IsEnabled() and 0.9 or 0.45, b:IsEnabled() and 0.9 or 0.45)
     end
 end
 local function flatButton(parent, w, h, text)
-    local b = CreateFrame("Button", nil, parent)
-    b:SetSize(w, h)
-    B.PixelBox(b)
-    b.t = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    b.t:SetPoint("CENTER"); b.t:SetText(text or "")
+    local b = K.Button(parent, text or "", w)
+    b:SetHeight(h)
+    b.t = b.text
     b.SetLabel = function(self, s) self.t:SetText(s) end
     b.SetOn = function(self, on) self.on = on and true or false; paint(self) end
     b:HookScript("OnEnter", function(self) self.hover = true; paint(self) end)
@@ -1078,8 +1045,7 @@ local function sideRow(i)
     r:SetHeight(SIDE_ROWH)
     r:SetPoint("TOPLEFT", 0, -(i - 1) * SIDE_ROWH)
     r:SetPoint("RIGHT", 0, 0)
-    r.sel = r:CreateTexture(nil, "BACKGROUND")
-    r.sel:SetAllPoints(); r.sel:SetColorTexture(0, 0.6, 0.9, 0.28)
+    K.Box(r, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 5)   -- the picked one: the kit's selection (drawTree)
     r.hl = r:CreateTexture(nil, "HIGHLIGHT")
     r.hl:SetAllPoints(); r.hl:SetColorTexture(1, 1, 1, 0.06)
     r.arrow = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -1190,7 +1156,8 @@ local function drawTree(items)
                 r.n:SetText(n > 0 and n or "")
                 selected = (o.chip == it.key)
             end
-            r.sel:SetShown(selected)
+            if selected then K.Recolor(r, K.SEL, { K.A[1], K.A[2], K.A[3], 0.6 })
+            else K.Recolor(r, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }) end
         end
     end
 end
@@ -1203,12 +1170,11 @@ local function makeRow(i)
     r:SetHeight(ROWH - 2)
     r:SetPoint("TOPLEFT", SIDE_W + 10, LIST_TOP - (i - 1) * ROWH)
     r:SetPoint("RIGHT", -10, 0)
-    r.bg = r:CreateTexture(nil, "BACKGROUND")
-    r.bg:SetAllPoints(); r.bg:SetColorTexture(1, 1, 1, (i % 2 == 0) and 0.035 or 0.015)
+    K.Box(r, K.CARD, K.EDGE, 6)
     r.hl = r:CreateTexture(nil, "HIGHLIGHT")
     r.hl:SetAllPoints(); r.hl:SetColorTexture(0, 0.78, 1, 0.08)
-    r.bar = r:CreateTexture(nil, "ARTWORK")
-    r.bar:SetPoint("TOPLEFT"); r.bar:SetPoint("BOTTOMLEFT"); r.bar:SetWidth(3)
+    r.bar = r:CreateTexture(nil, "ARTWORK")   -- the level fit (data colour), inside the rounded corners
+    r.bar:SetPoint("TOPLEFT", 2, -6); r.bar:SetPoint("BOTTOMLEFT", 2, 6); r.bar:SetWidth(3)
 
     r.x = flatButton(r, 18, 18, "x")
     r.x:SetPoint("RIGHT", -4, 0)
@@ -1494,7 +1460,7 @@ local function refresh()
     board.roleWant:SetLabel(rw and ("Role: " .. ROLE_LABEL[rw]) or "Role: any")
     board.roleWant:SetOn(rw ~= nil)
     local canAlert = picked or rw ~= nil
-    board.alert:SetEnabled(canAlert)
+    board.alert:SetEnabled(canAlert); board.alert:SetAlpha(canAlert and 1 or 0.5)   -- the kit tick box has no disabled look of its own
     -- one line: a long name goes by its short one ("Strat Service"; the button beside it has it in full)
     local short = picked and nameOf(o.chip)
     if short and #short > 13 then short = tagOf(o.chip) end
@@ -1519,24 +1485,24 @@ refreshSoon = function()
 end
 
 local function check(parent, label, get, set)
-    local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
-    cb:SetSize(22, 22)
-    cb.text = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    cb.text:SetPoint("LEFT", cb, "RIGHT", 0, 0); cb.text:SetText(label)
+    local cb = K.Check(parent, label, function(_, on) set(on and true or false); board.offset = 0; refresh() end)
+    cb.text = cb.label   -- callers anchor to the words
     cb:SetChecked(get())
-    cb:SetScript("OnClick", function(self) set(self:GetChecked() and true or false); board.offset = 0; refresh() end)
     return cb
 end
 
+-- a 1 px icy line: the kit's hairline
 local function line(parent, horizontal)
     local t = parent:CreateTexture(nil, "ARTWORK")
-    t:SetColorTexture(0, 0.78, 1, 0.25)
-    if horizontal then t:SetHeight(VoidPX()) else t:SetWidth(VoidPX()) end
+    t:SetTexture("Interface\\Buttons\\WHITE8X8")
+    t:SetVertexColor(K.A[1], K.A[2], K.A[3], 0.25)
+    K.Hairline(t, horizontal and "h" or "w")
     return t
 end
 
 -- for ListMe.lua (and anything else that adds to the board)
 B.UI = { flatButton = function(...) return flatButton(...) end, tip = function(...) return tip(...) end,
+         line = function(...) return line(...) end,
          nameOf = nameOf, levelsOf = levelsOf, fitOf = fitOf, ROLE_TEX = ROLE_TEX, ROLE_COORD = ROLE_COORD,
          ROLE_LABEL = ROLE_LABEL, SIDE_W = SIDE_W, W = W, LIST_TOP = LIST_TOP }
 B.DB, B.CDB = db, cdb
@@ -1553,9 +1519,7 @@ local function whisperEditor()
     editor:SetSize(500, 236)
     editor:SetPoint("TOP", board, "TOPLEFT", SIDE_W + (W - SIDE_W) / 2, LIST_TOP - 6)
     editor:SetFrameLevel(board:GetFrameLevel() + 40)
-    B.PixelBox(editor)
-    editor:SetBackdropColor(0.06, 0.06, 0.09, 0.99)
-    editor:SetBackdropBorderColor(0, 0.78, 1, 0.9)
+    K.Popup(editor)
     editor:EnableMouse(true)
     local t = editor:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     t:SetPoint("TOPLEFT", 12, -10); t:SetText("Your whisper lines")
@@ -1566,9 +1530,11 @@ local function whisperEditor()
     local function field(kind, label, y)
         local l = editor:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         l:SetPoint("TOPLEFT", 12, y); l:SetText(label)
-        local eb = CreateFrame("EditBox", nil, editor, "InputBoxTemplate")
+        local eb = CreateFrame("EditBox", nil, editor)
         eb:SetAutoFocus(false); eb:SetMaxLetters(200); eb:SetHeight(20)
-        eb:SetPoint("TOPLEFT", 18, y - 14); eb:SetPoint("RIGHT", -14, 0)
+        eb:SetFontObject("ChatFontNormal"); eb:SetTextInsets(6, 6, 0, 0)
+        eb:SetPoint("TOPLEFT", 14, y - 14); eb:SetPoint("RIGHT", -14, 0)
+        K.Field(eb, 6)
         eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
         eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
         local p = editor:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -1617,17 +1583,15 @@ local function build()
     board:SetPoint("CENTER", 0, 40)
     board:SetFrameStrata("HIGH")
     board:SetClampedToScreen(true)
-    B.PixelBox(board)
-    board:SetBackdropColor(0.035, 0.035, 0.055, 0.96)
-    board:SetBackdropBorderColor(0, 0.78, 1, 0.7)
+    -- the Void window: rounded, icy rim, title bar with the close cross and the hairline under it
+    K.Window(board, { title = K.ICE .. "VoidScout|r  |cffffffffLooking for Group|r" })
+    local title = board.title
     board:EnableMouse(true)
     board:Hide()
     tinsert(UISpecialFrames, "VoidLFGBoard")
     board.offset = 0
 
     -- header
-    local title = board:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 12, -9); title:SetText("|cff00c7ffVoidScout|r  |cffffffffLooking for Group|r")
     board.status = board:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     board.wtext = flatButton(board, 92, 20, "Whisper text")
     board.wtext:SetPoint("TOPRIGHT", -34, -7)
@@ -1637,27 +1601,24 @@ local function build()
     end)
     tip(board.wtext, { "Whisper text", "Change the lines Whisper puts in your chat box." })
     board.status:SetPoint("RIGHT", board.wtext, "LEFT", -10, 0); board.status:SetJustifyH("RIGHT")
-    local close = flatButton(board, 20, 20, "x")
-    close:SetPoint("TOPRIGHT", -8, -7)
-    close:SetScript("OnClick", function() board:Hide() end)
-    local hl = line(board, true); hl:SetPoint("TOPLEFT", 1, -32); hl:SetPoint("TOPRIGHT", -1, -32)
 
-    -- left: the dungeon tree
-    local sideBg = board:CreateTexture(nil, "BACKGROUND", nil, 1)
-    sideBg:SetPoint("TOPLEFT", 1, -33); sideBg:SetPoint("BOTTOMLEFT", 1, 1); sideBg:SetWidth(SIDE_W)
-    sideBg:SetColorTexture(1, 1, 1, 0.025)
-    local vl = line(board, false); vl:SetPoint("TOPLEFT", SIDE_W + 1, -33); vl:SetPoint("BOTTOMLEFT", SIDE_W + 1, 1)
+    -- left: the dungeon tree, on the kit's side panel
+    local sideBg = CreateFrame("Frame", nil, board)
+    sideBg:SetPoint("TOPLEFT", 4, -34); sideBg:SetPoint("BOTTOMLEFT", 4, 4); sideBg:SetWidth(SIDE_W - 4)
+    K.Box(sideBg, K.PANEL, K.EDGE, 8)
     board.side = CreateFrame("Frame", nil, board)
+    board.side:SetFrameLevel(sideBg:GetFrameLevel() + 1)
     -- bottom 38 px: the jump / skip check (the tree fits its rows to the height that's left)
     board.side:SetPoint("TOPLEFT", 6, -38); board.side:SetPoint("BOTTOMRIGHT", board, "BOTTOMLEFT", SIDE_W - 4, 38)
     board.side:EnableMouseWheel(true)
     board.side:SetScript("OnMouseWheel", function(_, d) sideOffset = math.max(0, sideOffset - d * 3); refresh() end)
     -- jump / skip runs only (the user, 12-17: "we need a filter for anything saying jump or skip"; a menu entry under
     -- Style wasn't found: "i dont see a check for jump or skip"), on the board itself, bottom left
-    local sl = line(board, true); sl:SetPoint("BOTTOMLEFT", 1, 38); sl:SetPoint("BOTTOMRIGHT", board, "BOTTOMLEFT", SIDE_W, 38)
+    local sl = line(sideBg, true); sl:SetPoint("BOTTOMLEFT", 6, 34); sl:SetPoint("BOTTOMRIGHT", -6, 34)
     board.jump = check(board, "Jump / skip runs only", function() return db().jumpOnly == true end,
         function(v) db().jumpOnly = v or nil end)
-    board.jump:SetPoint("BOTTOMLEFT", 10, 9)
+    board.jump:SetFrameLevel(sideBg:GetFrameLevel() + 1)
+    board.jump:SetPoint("BOTTOMLEFT", 12, 12)
     board.jump:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText("Jump / skip runs only", 1, 1, 1)
@@ -1773,12 +1734,11 @@ local function build()
         board.myScore:SetScript("OnClick", function() VoidScout.ForeverCard:ToggleMine() end)
         tip(board.myScore, { "My score", "Your VoidScout card: score, Commitment, each part, item level, and what to work on." })
     end
-    board.alert = CreateFrame("CheckButton", nil, board, "UICheckButtonTemplate")
-    board.alert:SetSize(22, 22); board.alert:SetPoint("BOTTOMRIGHT", -152, 9)
+    board.alert = K.Check(board, "", function(_, on) db().alert = on and true or false end)
+    board.alert:SetPoint("BOTTOMRIGHT", -158, 12)
     board.alertText = board:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    board.alertText:SetPoint("LEFT", board.alert, "RIGHT", 0, 0); board.alertText:SetWidth(147); board.alertText:SetJustifyH("LEFT")
+    board.alertText:SetPoint("LEFT", board.alert, "RIGHT", 6, 0); board.alertText:SetWidth(147); board.alertText:SetJustifyH("LEFT")
     board.alert:SetChecked(db().alert)
-    board.alert:SetScript("OnClick", function(self) db().alert = self:GetChecked() and true or false end)
     tip(board.alert, { "Alert", "A sound, a chat line (click the name to whisper) and a line on screen when a new post that fits your picks shows up (a dungeon on the left and/or a Role), even with this window closed.",
         "Quiet once your group is full or has the role. LFG chat is watched all the time; Group Finder listings come in when Refresh is pressed (the game needs a key press: bind \"Refresh the Group Finder\" in Key Bindings and tap it now and then)." })
 
@@ -1801,7 +1761,7 @@ local function build()
     end)
     for _, fn in ipairs(B.onBuild) do fn(board) end
     if myScore then
-        title:SetText("|cff00c7ffVoidScout|r")      -- one more button up here: the counts need the room
+        title:SetText(K.ICE .. "VoidScout|r")      -- one more button up here: the counts need the room
         local left = rawget(board, "replies") or rawget(board, "listme") or board.wtext
         myScore:ClearAllPoints(); myScore:SetPoint("RIGHT", left, "LEFT", -6, 0)
         board.status:ClearAllPoints(); board.status:SetPoint("RIGHT", myScore, "LEFT", -10, 0)

@@ -100,6 +100,7 @@ VC.palette = {
     holiday    = {1.00, 0.65, 0.20},     -- Maps to blizzard
 }
 local P = VC.palette
+local K = scoutNS.Kit   -- the Void look (VoidKit.lua, loaded before this file)
 
 ----------------------------------------------------------------------
 -- Saved variables
@@ -145,20 +146,7 @@ function VC:GetModule(name) return self._modules[name] end
 ----------------------------------------------------------------------
 -- Helpers — backdrop + font
 ----------------------------------------------------------------------
-function VC:CreateBackdrop(frame, style)
-    if not frame.SetBackdrop then
-        if BackdropTemplateMixin then Mixin(frame, BackdropTemplateMixin) end
-    end
-    local bg = (style == "dark") and P.bgDark or P.bg
-    frame:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = VoidPX(),
-        insets = {left=0, right=0, top=0, bottom=0},
-    })
-    frame:SetBackdropColor(bg[1], bg[2], bg[3], bg[4] or 0.95)
-    frame:SetBackdropBorderColor(P.border[1], P.border[2], P.border[3], P.border[4])
-end
+-- (VC:CreateBackdrop is gone, 2027-01-01: every calendar window and box is drawn with the Void kit, VoidKit.lua)
 
 ----------------------------------------------------------------------
 -- MakeSwitch — iOS-style pill toggle.
@@ -175,26 +163,17 @@ function VC:MakeSwitch(parent, opts)
     local btn = CreateFrame("Button", nil, parent)
     btn:SetSize(110, 22)  -- caller can resize after measuring label
 
-    -- Track (pill background)
-    local track = CreateFrame("Frame", nil, btn, "BackdropTemplate")
+    -- Track (pill background): the kit's box
+    local track = CreateFrame("Frame", nil, btn)
     track:SetSize(32, 12)
     track:SetPoint("LEFT", btn, "LEFT", 0, 0)
-    track:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = VoidPX(),
-    })
+    K.Box(track, K.FIELD, K.EDGE, 6)
 
     -- Knob (slides)
-    local knob = CreateFrame("Frame", nil, track, "BackdropTemplate")
+    local knob = CreateFrame("Frame", nil, track)
     knob:SetSize(14, 14)
     knob:SetFrameLevel(track:GetFrameLevel() + 2)
-    knob:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = VoidPX(),
-    })
-    knob:SetBackdropBorderColor(0, 0, 0, 0.85)
+    K.Box(knob, K.DIM, K.EDGE, 7)
 
     -- Label
     local label = btn:CreateFontString(nil, "OVERLAY")
@@ -208,17 +187,15 @@ function VC:MakeSwitch(parent, opts)
 
     local function paint()
         if btn._state then
-            -- green track, white knob on right
-            track:SetBackdropColor(0.10, 0.55, 0.20, 0.95)
-            track:SetBackdropBorderColor(0.15, 0.80, 0.30, 0.9)
-            knob:SetBackdropColor(0.95, 0.97, 0.98, 1.0)
+            -- on: a green track (done / on), the knob bright on the right
+            K.Recolor(track, { K.GREEN[1] * 0.55, K.GREEN[2] * 0.55, K.GREEN[3] * 0.55, 0.95 }, K.GREEN)
+            K.Recolor(knob, K.A, K.A)
             knob:ClearAllPoints()
             knob:SetPoint("RIGHT", track, "RIGHT", 2, 0)
         else
-            -- dark gray track, dim knob on left
-            track:SetBackdropColor(0.18, 0.18, 0.22, 0.95)
-            track:SetBackdropBorderColor(0.40, 0.40, 0.45, 0.85)
-            knob:SetBackdropColor(0.70, 0.70, 0.74, 1.0)
+            -- off: the field colour, a dim knob on the left
+            K.Recolor(track, K.FIELD, K.EDGE)
+            K.Recolor(knob, K.DIM, K.EDGE)
             knob:ClearAllPoints()
             knob:SetPoint("LEFT", track, "LEFT", -2, 0)
         end

@@ -204,7 +204,7 @@ local function DB() VoidHubCharDB = VoidHubCharDB or {}; VoidHubCharDB.win = Voi
 local Render   -- forward
 
 local function Build()
-    local f = CreateFrame("Frame", "VoidHubWindowFrame", UIParent, "BackdropTemplate")
+    local f = CreateFrame("Frame", "VoidHubWindowFrame", UIParent)
     f:SetSize(W, H)
     f:SetFrameStrata("HIGH")
     f:SetClampedToScreen(true)
@@ -262,21 +262,11 @@ local function Build()
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     f.title:SetPoint("TOPLEFT", 12, -10)
     f.title:SetText("|cff8fd6ffVoid|rHub  |cff8c8c9e" .. GAME .. "|r")
-    -- close: a drawn cross centred in its box (the user: the "x" letter "not proportional to the box its in")
-    local close = Button(f, "", 22, function() f:Hide() end)
+    -- close: the kit's cross (a drawn cross centred in its box; the user: the "x" letter "not proportional to the box its in")
+    local close = K.Close(f, function() f:Hide() end)
+    close:SetSize(22, 22)
+    close:ClearAllPoints()
     close:SetPoint("TOPRIGHT", -8, -8)
-    close.lines = {}
-    for i, deg in ipairs({ 45, -45 }) do
-        local l = close:CreateTexture(nil, "OVERLAY")
-        l:SetTexture("Interface\\Buttons\\WHITE8X8")
-        l:SetSize(13, 2)   -- whole pixels: sharp lines
-        l:SetPoint("CENTER")
-        l:SetRotation(math.rad(deg))
-        l:SetVertexColor(0.85, 0.85, 0.9)
-        close.lines[i] = l
-    end
-    close:HookScript("OnEnter", function(s) for _, l in ipairs(s.lines) do l:SetVertexColor(1, 1, 1) end end)
-    close:HookScript("OnLeave", function(s) for _, l in ipairs(s.lines) do l:SetVertexColor(0.85, 0.85, 0.9) end end)
     f.swap = Button(f, "Swap tab rows", 110, function()
         DB().swap = not DB().swap
         Render()
@@ -312,7 +302,7 @@ local function Build()
     f.mmb:SetScript("OnLeave", function(s) K.Recolor(s, nil, { A[1], A[2], A[3], 0.55 }); GameTooltip:Hide() end)
 
     f.groupTabs, f.addonTabs = {}, {}
-    f.content = CreateFrame("Frame", nil, f, "BackdropTemplate")
+    f.content = CreateFrame("Frame", nil, f)
     Backdrop(f.content, K.PANEL, K.EDGE, 10)
     f.pieces = {}   -- content pieces, rebuilt per render
     f:Hide()
@@ -376,9 +366,12 @@ end
 local copyBox
 local function ShowLink(a)
     if not copyBox then
-        copyBox = CreateFrame("EditBox", nil, win, "InputBoxTemplate")
+        copyBox = CreateFrame("EditBox", nil, win)
         copyBox:SetAutoFocus(false)
         copyBox:SetSize(340, 22)
+        copyBox:SetFontObject("GameFontHighlightSmall")
+        copyBox:SetTextInsets(8, 8, 0, 0)
+        K.Field(copyBox, 6)   -- the kit's field (2027-01-01)
         copyBox:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
         copyBox:SetScript("OnTextChanged", function(s, user) if user then s:SetText(s.url or "") ; s:HighlightText() end end)
     end
@@ -403,7 +396,7 @@ local function MissingPage(c, a)
     desc:SetPoint("BOTTOMLEFT", get, "TOPLEFT", 0, 10)
     desc:SetWidth(W - 80); desc:SetJustifyH("LEFT"); desc:SetText(a.desc)
     local shot = reuse("shot", function()
-        local f = CreateFrame("Frame", nil, c, "BackdropTemplate")
+        local f = CreateFrame("Frame", nil, c)
         Backdrop(f, K.FIELD, K.EDGE)
         return f
     end)
@@ -600,7 +593,7 @@ local function StartPage(c)
     for _, g in ipairs(groupsHere()) do
         for _, a in ipairs(g.addons) do
             local st = State(a)
-            local t = piece(CreateFrame("Button", nil, c, "BackdropTemplate"))
+            local t = piece(CreateFrame("Button", nil, c))
             t:SetSize(tw, th)
             t:SetPoint("TOPLEFT", x0 + (col % 4) * (tw + 8), y0 - math.floor(col / 4) * (th + 8))
             local lit = st == "on"

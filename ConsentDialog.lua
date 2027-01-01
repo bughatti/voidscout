@@ -43,6 +43,7 @@
 local _, scoutNS = ...
 if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 local _, ns = ...   -- ns.Move (VoidMove.lua)
+local K = ns.Kit    -- the Void look (VoidKit.lua)
 local CONSENT_VERSION = 3  -- version stamped on NEW choices (current dialog text)
 -- Re-prompt ONLY when the stored choice predates a genuinely new DATA CATEGORY --
 -- never on every version change. Exact-version matching was fragile: it re-nagged
@@ -101,26 +102,18 @@ end
 local simDlg
 local function BuildSimDialog()
     if simDlg then return simDlg end
-    local f = CreateFrame("Frame", "VoidScout_SimDialog", UIParent, "BackdropTemplate")
+    local f = CreateFrame("Frame", "VoidScout_SimDialog", UIParent)
     f:SetFrameStrata("FULLSCREEN_DIALOG")
     f:SetSize(460, 250)
     f:SetPoint("CENTER")
-    f:SetBackdrop({
-        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-        tile = true, tileSize = 32, edgeSize = 32,
-        insets = { left = 11, right = 12, top = 12, bottom = 11 },
-    })
+    -- the Void window (kit): title bar + close cross. Closing with X is not a choice: the popup can come back next login.
+    K.Window(f, { title = K.ICE .. "VoidScout|r - damage sim" })
     f:EnableMouse(true)
     f:SetMovable(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     ns.Move(f, { db = function() return VoidScoutDB end, key = "simDialog" })   -- drag + kept after a restart (VoidMove.lua)
-
-    local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOP", 0, -16)
-    title:SetText("|cff00c7ffVoidScout|r - damage sim")
 
     local body = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     body:SetPoint("TOPLEFT", 22, -46)
@@ -129,27 +122,20 @@ local function BuildSimDialog()
     body:SetJustifyV("TOP")
     body:SetText(SIM_TEXT)
 
-    local yes = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    yes:SetSize(180, 26)
-    yes:SetPoint("BOTTOMLEFT", 22, 18)
-    yes:SetText("Share anonymously")
-    yes:SetScript("OnClick", function()
+    -- two equal choices (a consent question: neither is pushed as the main action)
+    local yes = K.Button(f, "Share anonymously", 180, function()
         setSim(true)
         f:Hide()
     end)
+    yes:SetHeight(26)
+    yes:SetPoint("BOTTOMLEFT", 22, 18)
 
-    local no = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    no:SetSize(180, 26)
-    no:SetPoint("BOTTOMRIGHT", -22, 18)
-    no:SetText("No thanks")
-    no:SetScript("OnClick", function()
+    local no = K.Button(f, "No thanks", 180, function()
         setSim(false)
         f:Hide()
     end)
-
-    -- Closing with X is not a choice: the popup can come back next login.
-    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", -4, -4)
+    no:SetHeight(26)
+    no:SetPoint("BOTTOMRIGHT", -22, 18)
 
     f:Hide()
     simDlg = f
@@ -168,26 +154,17 @@ end
 local dlg
 local function BuildDialog()
     if dlg then return dlg end
-    local f = CreateFrame("Frame", "VoidScout_ConsentDialog", UIParent, "BackdropTemplate")
+    local f = CreateFrame("Frame", "VoidScout_ConsentDialog", UIParent)
     f:SetFrameStrata("FULLSCREEN_DIALOG")
     f:SetSize(640, 600)
     f:SetPoint("CENTER")
-    f:SetBackdrop({
-        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-        tile = true, tileSize = 32, edgeSize = 32,
-        insets = { left = 11, right = 12, top = 12, bottom = 11 },
-    })
+    K.Window(f, { title = K.ICE .. "VoidScout|r - what gets uploaded" })   -- the Void window (kit)
     f:EnableMouse(true)
     f:SetMovable(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     ns.Move(f, { db = function() return VoidScoutDB end, key = "consent" })   -- drag + kept after a restart (VoidMove.lua)
-
-    local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOP", 0, -16)
-    title:SetText("|cff00c7ffVoidScout|r - what gets uploaded")
 
     local body = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     body:SetPoint("TOPLEFT", 22, -50)
@@ -212,17 +189,13 @@ local function BuildDialog()
     -- Optional damage-sim sharing, unticked unless the player already turned it on. With
     -- uploads already allowed a click saves at once (right-click the minimap button to
     -- toggle it); otherwise "Allow uploads" saves it.
-    local sim = CreateFrame("CheckButton", "VoidScout_ConsentSimCheck", f, "UICheckButtonTemplate")
-    sim:SetSize(26, 26)
-    sim:SetPoint("BOTTOMLEFT", 18, 54)
-    local simLabel = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    simLabel:SetPoint("LEFT", sim, "RIGHT", 2, 1)
-    simLabel:SetPoint("RIGHT", f, "RIGHT", -22, 0)
-    simLabel:SetJustifyH("LEFT")
-    simLabel:SetText("Also share anonymous fight details for the |cff00c7ffvoidscout.io|r damage sim (optional)")
-    sim:SetScript("OnClick", function(self)
-        if readConsent() == "allowed" then setSim(self:GetChecked()) end
+    local sim = K.Check(f, "Also share anonymous fight details for the |cff00c7ffvoidscout.io|r damage sim (optional)", function(_, on)
+        if readConsent() == "allowed" then setSim(on) end
     end)
+    _G.VoidScout_ConsentSimCheck = sim   -- the old global name, kept
+    sim:SetPoint("BOTTOMLEFT", 22, 59)
+    sim.label:SetPoint("RIGHT", f, "RIGHT", -22, 0)
+    sim.label:SetFontObject("GameFontHighlight")
     sim:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText("Damage sim", 1, 1, 1)
@@ -232,10 +205,9 @@ local function BuildDialog()
     sim:SetScript("OnLeave", function() GameTooltip:Hide() end)
     f:SetScript("OnShow", function() sim:SetChecked(VoidScoutDB.sim_opt_in == true) end)
 
-    local btn_allow = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    btn_allow:SetSize(170, 26)
+    local btn_allow = K.Button(f, "Allow uploads", 170)
+    btn_allow:SetHeight(26)
     btn_allow:SetPoint("BOTTOMLEFT", 22, 18)
-    btn_allow:SetText("Allow uploads")
     btn_allow:SetScript("OnClick", function()
         writeConsent("allowed")
         setSim(sim:GetChecked(), true)
@@ -244,10 +216,9 @@ local function BuildDialog()
         f:Hide()
     end)
 
-    local btn_local = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    btn_local:SetSize(190, 26)
+    local btn_local = K.Button(f, "Local-only (no upload)", 190)
+    btn_local:SetHeight(26)
     btn_local:SetPoint("BOTTOM", 0, 18)
-    btn_local:SetText("Local-only (no upload)")
     btn_local:SetScript("OnClick", function()
         writeConsent("local")
         setSim(false, true)
@@ -260,10 +231,9 @@ local function BuildDialog()
     -- so the server deletes the existing data and adds this identity to
     -- the permanent block list. Also flips consent to local-only so no
     -- further uploads happen between now and uploader-run.
-    local btn_delete = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    btn_delete:SetSize(190, 26)
+    local btn_delete = K.Button(f, "Delete + go local", 190)
+    btn_delete:SetHeight(26)
     btn_delete:SetPoint("BOTTOMRIGHT", -22, 18)
-    btn_delete:SetText("Delete + go local")
     btn_delete:SetScript("OnClick", function()
         VoidScoutDB = VoidScoutDB or {}
         writeConsent("local")
@@ -294,9 +264,6 @@ local function BuildDialog()
             name, realm, region:upper()))
         f:Hide()
     end)
-
-    local btn_close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-    btn_close:SetPoint("TOPRIGHT", -4, -4)
 
     f:Hide()
     dlg = f

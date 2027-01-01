@@ -52,6 +52,7 @@ if not _G.__VoidBorderHook2 and hooksecurefunc and NineSliceUtil and NineSliceUt
     end)
 end
 local _, ns = ...   -- ns.Move (VoidMove.lua)
+local K = ns.Kit    -- the Void look (VoidKit.lua)
 local VoidScout = _G.VoidScout
 local P = {}
 if VoidScout then VoidScout.S2Probe = P end
@@ -65,21 +66,16 @@ end
 local copyFrame
 local function ShowCopy(text)
     if not copyFrame then
-        copyFrame = CreateFrame("Frame", "VoidScoutS2Copy", UIParent, "BackdropTemplate")
+        copyFrame = CreateFrame("Frame", "VoidScoutS2Copy", UIParent)
         copyFrame:SetSize(560, 420); copyFrame:SetPoint("CENTER")
         copyFrame:SetFrameStrata("FULLSCREEN_DIALOG"); copyFrame:SetToplevel(true)
         copyFrame:SetMovable(true); copyFrame:EnableMouse(true); copyFrame:RegisterForDrag("LeftButton")
         copyFrame:SetScript("OnDragStart", copyFrame.StartMoving)
         copyFrame:SetScript("OnDragStop", copyFrame.StopMovingOrSizing)
         ns.Move(copyFrame, { db = function() return VoidScoutDB end, key = "s2copy" })   -- drag + kept after a restart (VoidMove.lua)
-        copyFrame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = VoidPX() })
-        copyFrame:SetBackdropColor(0.05, 0.05, 0.08, 0.97)
-        copyFrame:SetBackdropBorderColor(0.3, 0.6, 0.9, 0.8)
-        local title = copyFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        title:SetPoint("TOP", 0, -8); title:SetText("VoidScout — S2 Probe (Ctrl+C, paste to Claude)")
-        local close = CreateFrame("Button", nil, copyFrame, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 2, 2)
-        local scroll = CreateFrame("ScrollFrame", nil, copyFrame, "UIPanelScrollFrameTemplate")
-        scroll:SetPoint("TOPLEFT", 12, -30); scroll:SetPoint("BOTTOMRIGHT", -30, 12)
+        K.Window(copyFrame, { title = K.ICE .. "VoidScout|r — S2 Probe (Ctrl+C, paste to Claude)" })   -- the Void window (kit)
+        local scroll = K.Scroll(copyFrame)   -- the kit's scroll box
+        scroll:SetPoint("TOPLEFT", 12, -(copyFrame.top + 6)); scroll:SetPoint("BOTTOMRIGHT", -30, 12)
         local eb = CreateFrame("EditBox", nil, scroll)
         eb:SetMultiLine(true); eb:SetFontObject(ChatFontNormal); eb:SetWidth(500)
         eb:SetAutoFocus(false)

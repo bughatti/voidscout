@@ -63,6 +63,7 @@ if not _G.__VoidBorderHook2 and hooksecurefunc and NineSliceUtil and NineSliceUt
     end)
 end
 local _, ns = ...   -- ns.MoveSize (VoidMove.lua), for Ctrl + Alt + wheel (12-27)
+local K = ns.Kit    -- the Void look (VoidKit.lua)
 local mod = {}
 VoidScout.LabelPicker = mod
 
@@ -201,7 +202,7 @@ end
 local function CreateIcon()
     if icon then return icon end
 
-    icon = CreateFrame("Button", "VoidScoutIcon", UIParent, "BackdropTemplate")
+    icon = CreateFrame("Button", "VoidScoutIcon", UIParent)
     icon:SetSize(ICON_SIZE, ICON_SIZE)
     icon:SetFrameStrata("MEDIUM")
     icon:SetClampedToScreen(true)
@@ -221,14 +222,8 @@ local function CreateIcon()
     local p = VoidScoutDB.iconPos
     icon:SetPoint(p.point, UIParent, p.relPt or p.point, p.x, p.y)
 
-    -- Backdrop
-    icon:SetBackdrop({
-        bgFile   = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        edgeSize = VoidPX(),
-    })
-    icon:SetBackdropColor(C.bg[1], C.bg[2], C.bg[3], C.bg[4])
-    icon:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], C.border[4])
+    -- the Void look: the kit's small floating box
+    K.Popup(icon, 8)
 
     -- Spyglass texture as background icon (subtle, low alpha)
     local tex = icon:CreateTexture(nil, "ARTWORK")
@@ -291,10 +286,10 @@ end
 local function PaintRoleButtons()
     for roleKey, btn in pairs(roleButtons) do
         if roleKey == VoidScoutCharDB.label.role then
-            btn.bg:SetVertexColor(C.rolePicked[1], C.rolePicked[2], C.rolePicked[3], C.rolePicked[4])
+            K.Recolor(btn, K.SEL, { K.A[1], K.A[2], K.A[3], 1 })   -- the picked one lit (the kit's selection)
             btn.text:SetTextColor(1, 1, 1)
         else
-            btn.bg:SetVertexColor(0.15, 0.15, 0.18, 0.6)
+            K.Recolor(btn, K.ROW, K.EDGE)
             btn.text:SetTextColor(C.textDim[1], C.textDim[2], C.textDim[3])
         end
     end
@@ -312,70 +307,35 @@ end
 local function CreatePicker()
     if picker then return picker end
 
-    picker = CreateFrame("Frame", "VoidScoutPicker", UIParent, "BackdropTemplate")
+    picker = CreateFrame("Frame", "VoidScoutPicker", UIParent)
     picker:SetSize(PICKER_WIDTH, PICKER_HEIGHT)
     picker:SetFrameStrata("DIALOG")
     picker:SetClampedToScreen(true)
     picker:Hide()
 
-    picker:SetBackdrop({
-        bgFile   = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        edgeSize = VoidPX(),
-    })
-    picker:SetBackdropColor(C.bg[1], C.bg[2], C.bg[3], C.bg[4])
-    picker:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], C.border[4])
-
-    -- Title bar
-    local titleBg = picker:CreateTexture(nil, "ARTWORK")
-    titleBg:SetTexture("Interface\\Buttons\\WHITE8X8")
-    titleBg:SetVertexColor(C.titleBg[1], C.titleBg[2], C.titleBg[3], C.titleBg[4])
-    titleBg:SetPoint("TOPLEFT",  picker, "TOPLEFT",   1, -1)
-    titleBg:SetPoint("TOPRIGHT", picker, "TOPRIGHT", -1, -1)
-    titleBg:SetHeight(26)
-
-    local title = picker:CreateFontString(nil, "OVERLAY")
-    title:SetFont("Fonts\\FRIZQT__.TTF", 13, "OUTLINE")
-    title:SetText("|c" .. C.accent .. "VoidScout|r  Role Picker")
-    title:SetPoint("LEFT", titleBg, "LEFT", 10, 0)
-
-    -- Close button (top-right of picker)
-    local close = CreateFrame("Button", nil, picker, "UIPanelCloseButton")
-    close:SetSize(24, 24)
-    close:SetPoint("RIGHT", titleBg, "RIGHT", 4, 0)
-    close:SetScript("OnClick", function() picker:Hide() end)
+    -- the Void window (kit): title bar, close cross (hides the picker)
+    K.Window(picker, { title = K.ICE .. "VoidScout|r  Role Picker" })
 
     -- "ROLE" section label
     local roleLabel = picker:CreateFontString(nil, "OVERLAY")
     roleLabel:SetFont("Fonts\\FRIZQT__.TTF", 10, "OUTLINE")
     roleLabel:SetText("ROLE")
     roleLabel:SetTextColor(C.textDim[1], C.textDim[2], C.textDim[3])
-    roleLabel:SetPoint("TOPLEFT", picker, "TOPLEFT", 12, -36)
+    roleLabel:SetPoint("TOPLEFT", picker, "TOPLEFT", 12, -(picker.top + 8))
 
     -- Role buttons (3 equal-width pills)
     local roleRow = CreateFrame("Frame", nil, picker)
     roleRow:SetPoint("TOPLEFT", roleLabel, "BOTTOMLEFT", 0, -6)
-    roleRow:SetPoint("TOPRIGHT", picker, "TOPRIGHT", -12, -52)
+    roleRow:SetPoint("TOPRIGHT", picker, "TOPRIGHT", -12, -(picker.top + 24))
     roleRow:SetHeight(34)
 
     local roleOrder = { "TANK", "HEALER", "DPS" }
     local btnWidth = (PICKER_WIDTH - 24 - 2 * 8) / 3
     for i, roleKey in ipairs(roleOrder) do
-        local btn = CreateFrame("Button", nil, roleRow, "BackdropTemplate")
+        local btn = CreateFrame("Button", nil, roleRow)
         btn:SetSize(btnWidth, 30)
         btn:SetPoint("LEFT", roleRow, "LEFT", (i - 1) * (btnWidth + 8), 0)
-        btn:SetBackdrop({
-            bgFile   = "Interface\\Buttons\\WHITE8X8",
-            edgeFile = "Interface\\Buttons\\WHITE8X8",
-            edgeSize = VoidPX(),
-        })
-        btn:SetBackdropBorderColor(C.border[1], C.border[2], C.border[3], 0.5)
-
-        local bg = btn:CreateTexture(nil, "ARTWORK")
-        bg:SetTexture("Interface\\Buttons\\WHITE8X8")
-        bg:SetPoint("TOPLEFT",  btn, "TOPLEFT",   1, -1)
-        bg:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -1, 1)
-        btn.bg = bg
+        K.Box(btn, K.ROW, K.EDGE, 8)   -- a kit pill; PaintRoleButtons lights the picked one
 
         local txt = btn:CreateFontString(nil, "OVERLAY")
         txt:SetFont("Fonts\\FRIZQT__.TTF", 12, "OUTLINE")
@@ -408,21 +368,16 @@ local function CreatePicker()
     -- Subcategory checkboxes
     local prevAnchor = subLabel
     for _, key in ipairs(SUBCAT_ORDER) do
-        local cb = CreateFrame("CheckButton", nil, picker, "UICheckButtonTemplate")
-        cb:SetSize(22, 22)
-        cb:SetPoint("TOPLEFT", prevAnchor, "BOTTOMLEFT", 0, -4)
-
-        local lbl = picker:CreateFontString(nil, "OVERLAY")
-        lbl:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
-        lbl:SetText(SUBCAT_LABELS[key])
-        lbl:SetTextColor(C.text[1], C.text[2], C.text[3])
-        lbl:SetPoint("LEFT", cb, "RIGHT", 4, 1)
-
-        cb:SetChecked(VoidScoutCharDB.label.subcats[key] and true or false)
-        cb:SetScript("OnClick", function(self)
-            VoidScoutCharDB.label.subcats[key] = self:GetChecked() and true or nil
+        local cb = K.Check(picker, SUBCAT_LABELS[key], function(_, on)
+            VoidScoutCharDB.label.subcats[key] = on and true or nil
             UpdateBadge()
         end)
+        cb:SetPoint("TOPLEFT", prevAnchor, "BOTTOMLEFT", 0, prevAnchor == subLabel and -7 or -10)   -- 26 px a row, as the old 22 px boxes
+        cb.label:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+        cb.label:SetTextColor(C.text[1], C.text[2], C.text[3])
+        cb:SetHitRectInsets(0, -(cb.label:GetStringWidth() + 8), 0, 0)
+
+        cb:SetChecked(VoidScoutCharDB.label.subcats[key] and true or false)
         subcatChecks[key] = cb
         prevAnchor = cb
     end

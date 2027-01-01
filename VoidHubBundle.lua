@@ -25,6 +25,10 @@
 -- Blizzard's NineSliceUtil.DisableSharpening, so a 1 px line always covers a pixel. It also
 -- moves the border 1/8 px up-left: a side sitting exactly on a pixel's middle (a box centred
 -- in an odd-width window) covered no pixel and vanished (2026-11-12).
+-- the Void kit this addon carries (VoidKit.lua loads before this file in every carrier, 2027-01-01): the drawer and
+-- the addon lists are drawn with it, like every other Void screen
+local _, bundleNS = ...
+local function Kit() return bundleNS and bundleNS.Kit end
 local function VoidPX()
     local s = UIParent and UIParent:GetEffectiveScale()
     if s and s > 0 and PixelUtil and PixelUtil.GetPixelToUIUnitFactor then return PixelUtil.GetPixelToUIUnitFactor() / s end
@@ -89,7 +93,7 @@ do
     -- 5: VoidCheatSheet is retail only (its WoW Forever sheets are in VoidDungeon, 2026-11-15): left
     --    out on WoW Forever again
     -- 7: right-click on the hub button opens the VoidHub window (Libs\VoidHub), Shift+right-click the older panel
-    local QUICK_VERSION = 16   -- 16 (2026-12-31): Alt + click on the hub button hides it (a player asked 12-22); 15 (2026-12-31): the hub laid out by the six groupings (held since 12-26 until the last grouping was combined): one category per grouping (Questing and travel = VoidMap, Layers and gathering = VoidLayer, Bags gold and professions = VoidBags, Combat = VoidBars, PvP = VoidHonor, Groups and raids = VoidScout); a replaced addon's switches move under its host; Shift+right-click opens the newest addon list; 14 (2026-12-31): Cheat sheets are a line under VoidMap on retail; 13 (2026-12-31): the VoidScout grouping (Looking for group, Calendar, Pug raids are VoidScout parts); 12 (2026-12-30): an addon's launcher can name its row (launcher.label: VoidLayer names the parts that run); 11 (2026-12-26): VoidMap is "Map & quests" with its parts under it (World map, Quest guide, GPS), like VoidBars; 10 (2026-12-21): an addon's parts as lines under it (launcher.parts: VoidBars' five), and the old separate entries they replace hidden; 9 (2026-12-21): the VoidBars merge's names (Bars & combat, Rotation key, Party & raid frames); 8 (2026-12-11): VoidCraft in the Professions group
+    local QUICK_VERSION = 17   -- 17 (2027-01-01): the drawer drawn with the kit (K.Popup); 16 (2026-12-31): Alt + click on the hub button hides it (a player asked 12-22); 15 (2026-12-31): the hub laid out by the six groupings (held since 12-26 until the last grouping was combined): one category per grouping (Questing and travel = VoidMap, Layers and gathering = VoidLayer, Bags gold and professions = VoidBags, Combat = VoidBars, PvP = VoidHonor, Groups and raids = VoidScout); a replaced addon's switches move under its host; Shift+right-click opens the newest addon list; 14 (2026-12-31): Cheat sheets are a line under VoidMap on retail; 13 (2026-12-31): the VoidScout grouping (Looking for group, Calendar, Pug raids are VoidScout parts); 12 (2026-12-30): an addon's launcher can name its row (launcher.label: VoidLayer names the parts that run); 11 (2026-12-26): VoidMap is "Map & quests" with its parts under it (World map, Quest guide, GPS), like VoidBars; 10 (2026-12-21): an addon's parts as lines under it (launcher.parts: VoidBars' five), and the old separate entries they replace hidden; 9 (2026-12-21): the VoidBars merge's names (Bars & combat, Rotation key, Party & raid frames); 8 (2026-12-11): VoidCraft in the Professions group
     if (_G.__VoidQuickVersion or 0) < QUICK_VERSION then
         _G.__VoidQuickVersion = QUICK_VERSION
         local Q = {}
@@ -379,22 +383,20 @@ do
         local function applyAlpha()
             if not box then return end
             local a = alpha()
-            box:SetBackdropColor(0.05, 0.05, 0.07, a)
-            box:SetBackdropBorderColor(0.56, 0.84, 1, 0.3 + 0.5 * a)
+            local K = Kit()
+            if K then K.Recolor(box, { K.BG[1], K.BG[2], K.BG[3], a }, { K.A[1], K.A[2], K.A[3], 0.3 + 0.5 * a }) end
             if box.pct then box.pct:SetText(("%d%%"):format(math.floor(a * 100 + 0.5))) end
         end
 
         local function build()
             if box then return end
-            box = CreateFrame("Frame", "VoidHubDrawer", UIParent, "BackdropTemplate")
+            box = CreateFrame("Frame", "VoidHubDrawer", UIParent)
             box:SetSize(240, 60)
             box:SetFrameStrata("HIGH")
             box:SetToplevel(true)   -- opens / clicks in front of other Void windows (2026-11-16)
             box:HookScript("OnShow", function(self) self:Raise() end)
             box:SetClampedToScreen(true)
-            box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = VoidPX() })
-            box:SetBackdropColor(0.05, 0.05, 0.07, 0.96)
-            box:SetBackdropBorderColor(0.56, 0.84, 1, 0.7)
+            if Kit() then Kit().Popup(box) end   -- the kit's floating box; applyAlpha sets its fill
             box:EnableMouse(true)
             local title = box:CreateFontString(nil, "OVERLAY", "GameFontNormal")
             title:SetPoint("TOPLEFT", 10, -8)
@@ -564,7 +566,7 @@ end
 -- an old one, decided what it showed). The panel's Shift + right-click calls _G.VoidHub_ToggleInfo.
 ----------------------------------------------------------------------
 do
-    local INFO_VERSION = 1
+    local INFO_VERSION = 2   -- 2 (2027-01-01): the list is a kit window (K.Window, K.Button)
     if (_G.__VoidHubInfoVersion or 0) < INFO_VERSION then
         _G.__VoidHubInfoVersion = INFO_VERSION
         local CR, CG, CB = 0.00, 0.78, 1.00
@@ -636,14 +638,13 @@ do
         end
         local function build()
             if frame then return frame end
-            frame = CreateFrame("Frame", "VoidHubAddonList", UIParent, "BackdropTemplate")
+            frame = CreateFrame("Frame", "VoidHubAddonList", UIParent)
             frame:SetSize(440, 540)
             frame:SetPoint("CENTER")
             frame:SetFrameStrata("HIGH")
             frame:SetToplevel(true)
-            frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = VoidPX() })
-            frame:SetBackdropColor(0.04, 0.05, 0.08, 0.97)
-            frame:SetBackdropBorderColor(CR, CG, CB, 0.85)
+            local K = Kit()
+            K.Window(frame, { title = "Void Addons" })   -- the kit's window: title bar, close cross
             frame:Hide()
             frame:SetMovable(true)
             frame:SetClampedToScreen(true)
@@ -672,36 +673,19 @@ do
             end)
             table.insert(UISpecialFrames, "VoidHubAddonList")
 
-            local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-            title:SetPoint("TOP", 0, -10)
-            title:SetText("|cff00c7ffVoid Addons|r")
-            local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-            close:SetPoint("TOPRIGHT", -2, -2)
-
-            local copyBtn = CreateFrame("Button", nil, frame, "BackdropTemplate")
-            copyBtn:SetSize(180, 20)
-            copyBtn:SetPoint("TOP", 0, -34)
-            copyBtn:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = VoidPX() })
-            copyBtn:SetBackdropColor(0.10, 0.12, 0.15, 1)
-            copyBtn:SetBackdropBorderColor(CR, CG, CB, 0.6)
-            local copyText = copyBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            copyText:SetPoint("CENTER")
-            copyText:SetText("Copy settings from...")
-            copyBtn:SetScript("OnClick", copyMenu)
-            copyBtn:SetScript("OnEnter", function(self)
-                self:SetBackdropBorderColor(CR, CG, CB, 1)
+            local copyBtn = K.Button(frame, "Copy settings from...", 180, copyMenu)
+            copyBtn:SetHeight(20)
+            copyBtn:SetPoint("TOP", 0, -40)
+            copyBtn:HookScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
                 GameTooltip:AddLine("Copy settings from another character", CR, CG, CB)
                 GameTooltip:AddLine("Each character keeps its own Void addon settings, and a new character starts with the last one you played. Pick a character to take its settings (then a /reload).", 0.8, 0.8, 0.85, true)
                 GameTooltip:Show()
             end)
-            copyBtn:SetScript("OnLeave", function(self)
-                self:SetBackdropBorderColor(CR, CG, CB, 0.6)
-                GameTooltip:Hide()
-            end)
+            copyBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
 
-            local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-            scroll:SetPoint("TOPLEFT", 14, -62)
+            local scroll = K.Scroll(frame)   -- the kit's scroll box
+            scroll:SetPoint("TOPLEFT", 14, -68)
             scroll:SetPoint("BOTTOMRIGHT", -30, 22)
             local content = CreateFrame("Frame", nil, scroll)
             content:SetSize(390, 1)
@@ -1020,19 +1004,14 @@ end
 ----------------------------------------------------------------------
 local function BuildInfoFrame()
     if infoFrame then return infoFrame end
-    infoFrame = CreateFrame("Frame", "VoidHubInfo", UIParent, "BackdropTemplate")
+    infoFrame = CreateFrame("Frame", "VoidHubInfo", UIParent)
     infoFrame:SetSize(440, 540)
     infoFrame:SetPoint("CENTER")
     infoFrame:SetFrameStrata("HIGH")
     infoFrame:SetToplevel(true)
     infoFrame:HookScript("OnShow", function(self) self:Raise() end)
-    infoFrame:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = VoidPX(),
-    })
-    infoFrame:SetBackdropColor(0.04, 0.05, 0.08, 0.97)
-    infoFrame:SetBackdropBorderColor(CYAN_R, CYAN_G, CYAN_B, 0.85)
+    local K = Kit()
+    K.Window(infoFrame, { title = "Void Addons" })   -- the kit's window: title bar, close cross
     infoFrame:Hide()
     infoFrame:SetMovable(true)
     infoFrame:SetClampedToScreen(true)
@@ -1094,26 +1073,12 @@ local function BuildInfoFrame()
     end)
     table.insert(UISpecialFrames, "VoidHubInfo")
 
-    -- Title
-    local title = infoFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOP", 0, -10)
-    title:SetText("|cff8fd6ffVoid Addons|r")
-
-    -- Close button
-    local close = CreateFrame("Button", nil, infoFrame, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", -2, -2)
 
     -- Copy settings from another character: settings are per character in
     -- every Void addon (CharSettings.lua), which sign up in VoidHubSettings.
-    local copyBtn = CreateFrame("Button", nil, infoFrame, "BackdropTemplate")
-    copyBtn:SetSize(180, 20)
-    copyBtn:SetPoint("TOP", 0, -34)
-    copyBtn:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = VoidPX() })
-    copyBtn:SetBackdropColor(0.10, 0.12, 0.15, 1)
-    copyBtn:SetBackdropBorderColor(CYAN_R, CYAN_G, CYAN_B, 0.6)
-    local copyText = copyBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    copyText:SetPoint("CENTER")
-    copyText:SetText("Copy settings from...")
+    local copyBtn = K.Button(infoFrame, "Copy settings from...", 180)
+    copyBtn:SetHeight(20)
+    copyBtn:SetPoint("TOP", 0, -40)
     copyBtn:SetScript("OnClick", function(self)
         if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
         local reg = _G.VoidHubSettings or {}
@@ -1150,21 +1115,17 @@ local function BuildInfoFrame()
             end
         end)
     end)
-    copyBtn:SetScript("OnEnter", function(self)
-        self:SetBackdropBorderColor(CYAN_R, CYAN_G, CYAN_B, 1)
+    copyBtn:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:AddLine("Copy settings from another character", CYAN_R, CYAN_G, CYAN_B)
         GameTooltip:AddLine("Each character keeps its own Void addon settings, and a new character starts with the last one you played. Pick a character to take its settings for all your Void addons or just one. A reload applies them.", 0.9, 0.9, 0.9, true)
         GameTooltip:Show()
     end)
-    copyBtn:SetScript("OnLeave", function(self)
-        self:SetBackdropBorderColor(CYAN_R, CYAN_G, CYAN_B, 0.6)
-        GameTooltip:Hide()
-    end)
+    copyBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
 
     -- Scrollable list of addons
-    local scroll = CreateFrame("ScrollFrame", nil, infoFrame, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 14, -62)
+    local scroll = K.Scroll(infoFrame)   -- the kit's scroll box
+    scroll:SetPoint("TOPLEFT", 14, -68)
     scroll:SetPoint("BOTTOMRIGHT", -30, 26)   -- (clear of the footer line under it: they touched, seen live 12-27)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(390, 1)

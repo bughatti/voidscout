@@ -2,6 +2,7 @@
 local _, scoutNS = ...
 if scoutNS.pugOff == true then return end   -- VoidScout Parts.lua: the Pug raids part is off, or the old full VoidPug still runs it
 local ns = (rawget(scoutNS, "Pug") or scoutNS)   -- ns.Move (VoidMove.lua)
+local K = scoutNS.Kit   -- the Void look (VoidKit.lua): the window, boxes, buttons
 local function dbg(fmt, ...) if VoidSpy and VoidSpy.Log then VoidSpy:Log("VoidPug", fmt, ...) end end
 
 ----------------------------------------------------------------------
@@ -172,10 +173,9 @@ end
 ----------------------------------------------------------------------
 local function BuildDetailFrame()
     if detailFrame then return detailFrame end
-    local f = CreateFrame("Frame", "VoidPug_Detail", panel.scroll, "BackdropTemplate")
+    local f = CreateFrame("Frame", "VoidPug_Detail", panel.scroll)
     f:SetHeight(DETAIL_H)
-    VPT.CreateBackdrop(f, 0.75)
-    f:SetBackdropBorderColor(0, 0.78, 1, 0.3)
+    K.Box(f, K.PANEL, K.EDGE, 6)
     detailFrame = f
     return f
 end
@@ -342,11 +342,9 @@ local function RenderDetail(entry, parentRow)
             btn:SetSize(bw, bh)
             btn:SetPoint("TOPLEFT", cursorX, rowY)
 
-            local hl = btn:CreateTexture(nil, "BACKGROUND")
-            hl:SetAllPoints()
-            hl:SetColorTexture(0.0, 0.78, 1.0, 0.0)
+            K.Box(btn, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 4)   -- lit on hover only
             btn:SetScript("OnEnter", function()
-                hl:SetColorTexture(0.0, 0.78, 1.0, 0.15)
+                K.Recolor(btn, K.SEL, K.EDGE)
                 GameTooltip:SetOwner(btn, "ANCHOR_TOP")
                 GameTooltip:SetText(item.name, 1, 1, 1)
                 if item.classFile or item.role or item.level then
@@ -360,7 +358,7 @@ local function RenderDetail(entry, parentRow)
                 GameTooltip:Show()
             end)
             btn:SetScript("OnLeave", function()
-                hl:SetColorTexture(0.0, 0.78, 1.0, 0.0)
+                K.Recolor(btn, { 0, 0, 0, 0 }, { 0, 0, 0, 0 })
                 GameTooltip:Hide()
             end)
             btn:SetScript("OnClick", function()
@@ -403,16 +401,9 @@ local function RenderDetail(entry, parentRow)
             val:SetText(C_WHITE .. v .. "|r")
         end
 
-        local btn = adopt(CreateFrame("Button", nil, row, "BackdropTemplate"))
-        btn:SetSize(40, 16)
+        local btn = adopt(K.Button(row, "Edit", 40))
+        btn:SetHeight(16)
         btn:SetPoint("RIGHT", 0, 0)
-        VPT.CreateBackdrop(btn, 0.85)
-        local btnText = btn:CreateFontString(nil, "OVERLAY")
-        VPT.SetFont(btnText, 9, "OUTLINE")
-        btnText:SetPoint("CENTER")
-        btnText:SetText("Edit")
-        btn:SetScript("OnEnter", function(s) s:SetBackdropBorderColor(0, 0.78, 1, 1) end)
-        btn:SetScript("OnLeave", function(s) s:SetBackdropBorderColor(0, 0.78, 1, 0.5) end)
         btn:SetScript("OnClick", function()
             ShowEditPopup("Edit " .. label .. ":", entry[key] or "", function(newVal)
                 entry[key] = newVal
@@ -523,16 +514,9 @@ local function RenderDetail(entry, parentRow)
         -- Color tags subtly so they read as chips even without backdrop
         tagsVal:SetText("|cff9cb4ff" .. tagsStr .. "|r")
     end
-    local tagBtn = adopt(CreateFrame("Button", nil, tagsRow, "BackdropTemplate"))
-    tagBtn:SetSize(40, 16)
+    local tagBtn = adopt(K.Button(tagsRow, "Edit", 40))
+    tagBtn:SetHeight(16)
     tagBtn:SetPoint("RIGHT", 0, 0)
-    VPT.CreateBackdrop(tagBtn, 0.85)
-    local tagBtnText = tagBtn:CreateFontString(nil, "OVERLAY")
-    VPT.SetFont(tagBtnText, 9, "OUTLINE")
-    tagBtnText:SetPoint("CENTER")
-    tagBtnText:SetText("Edit")
-    tagBtn:SetScript("OnEnter", function(s) s:SetBackdropBorderColor(0, 0.78, 1, 1) end)
-    tagBtn:SetScript("OnLeave", function(s) s:SetBackdropBorderColor(0, 0.78, 1, 0.5) end)
     tagBtn:SetScript("OnClick", function()
         ShowEditPopup("Edit Tags (comma-separated):", tagsStr, function(newVal)
             -- Split on comma, trim whitespace, drop empties
@@ -552,22 +536,11 @@ local function RenderDetail(entry, parentRow)
 
     -- Action buttons: Whisper Btag, Delete
     local function ActionBtn(label, xOffset, color, onClick)
-        local btn = adopt(CreateFrame("Button", nil, f, "BackdropTemplate"))
-        btn:SetSize(110, 18)
+        local btn = adopt(K.Button(f, label, 110, onClick))
+        btn:SetHeight(18)
         btn:SetPoint("TOPLEFT", 14 + xOffset, y)
-        VPT.CreateBackdrop(btn, 0.85)
-        if color then btn:SetBackdropBorderColor(color[1], color[2], color[3], 0.7) end
-        local txt = btn:CreateFontString(nil, "OVERLAY")
-        VPT.SetFont(txt, 10, "OUTLINE")
-        txt:SetPoint("CENTER")
-        txt:SetText(label)
-        btn:SetScript("OnEnter", function(s)
-            if color then s:SetBackdropBorderColor(color[1], color[2], color[3], 1) end
-        end)
-        btn:SetScript("OnLeave", function(s)
-            if color then s:SetBackdropBorderColor(color[1], color[2], color[3], 0.7) end
-        end)
-        btn:SetScript("OnClick", onClick)
+        -- the action's meaning (green contact / red delete) stays in its words; the pill is the kit's
+        if color then btn.text:SetTextColor(color[1], color[2], color[3]) end
         return btn
     end
 
@@ -770,10 +743,9 @@ end
 -- Row factory
 ----------------------------------------------------------------------
 local function CreateRow(index, parent)
-    local row = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    local row = CreateFrame("Button", nil, parent)
     row:SetHeight(ROW_H)
-    VPT.CreateBackdrop(row, 0.75)
-    row:SetBackdropBorderColor(0, 0.78, 1, 0.25)
+    K.Box(row, K.CARD, K.EDGE, 6)
 
     -- Indicator triangle (expand state)
     local tri = row:CreateFontString(nil, "OVERLAY")
@@ -826,10 +798,10 @@ local function CreateRow(index, parent)
     end)
 
     row:SetScript("OnEnter", function(self)
-        self:SetBackdropBorderColor(0, 0.78, 1, 0.7)
+        K.Recolor(self, nil, { K.A[1], K.A[2], K.A[3], 0.7 })
     end)
     row:SetScript("OnLeave", function(self)
-        self:SetBackdropBorderColor(0, 0.78, 1, 0.25)
+        K.Recolor(self, nil, self._expired and { K.DIM[1], K.DIM[2], K.DIM[3], 0.2 } or K.EDGE)
     end)
 
     return row
@@ -841,11 +813,11 @@ end
 local function CreatePanel()
     if panel then return panel end
 
-    local f = CreateFrame("Frame", "VoidPugPanel", UIParent, "BackdropTemplate")
+    local f = CreateFrame("Frame", "VoidPugPanel", UIParent)
     f:SetSize(PANEL_W, PANEL_H)
     f:SetPoint("CENTER")
     f:SetFrameStrata("HIGH")
-    VPT.CreateBackdrop(f, 0.95)
+    K.Window(f, { title = "VoidScout - Pug raids" })   -- the Void window: rounded, icy rim, title bar + close cross
     f:SetMovable(true)
     f:EnableMouse(true)
     f:RegisterForDrag("LeftButton")
@@ -853,36 +825,17 @@ local function CreatePanel()
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     ns.Move(f, { db = function() return VoidScoutPugDB end, key = "panel" })   -- drag + kept after a restart (VoidMove.lua)
 
-    -- Title
-    local title = f:CreateFontString(nil, "OVERLAY")
-    VPT.SetFont(title, 14, "OUTLINE")
-    title:SetPoint("TOPLEFT", 12, -10)
-    title:SetTextColor(0, 0.78, 1)
-    title:SetText("VoidScout - Pug raids")
-    f.title = title
-
-    -- Subtitle / counts
+    -- Title: the kit's (f.title); the counts sit right after its words
     local sub = f:CreateFontString(nil, "OVERLAY")
     VPT.SetFont(sub, 10)
-    sub:SetPoint("LEFT", title, "RIGHT", 10, 0)
+    sub:SetPoint("LEFT", f.title, "LEFT", f.title:GetStringWidth() + 10, 0)
     sub:SetTextColor(0.7, 0.7, 0.7)
     f.sub = sub
 
-    -- Close button
-    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", 0, 0)
-
-    -- Refresh button
-    local refresh = CreateFrame("Button", nil, f, "BackdropTemplate")
-    refresh:SetSize(70, 18)
-    refresh:SetPoint("TOPRIGHT", -26, -10)
-    VPT.CreateBackdrop(refresh, 0.85)
-    local rt = refresh:CreateFontString(nil, "OVERLAY")
-    VPT.SetFont(rt, 10, "OUTLINE")
-    rt:SetPoint("CENTER")
-    rt:SetText(C_CYAN .. "Refresh|r")
-    refresh:SetScript("OnEnter", function(s) s:SetBackdropBorderColor(0, 0.78, 1, 1) end)
-    refresh:SetScript("OnLeave", function(s) s:SetBackdropBorderColor(0, 0.78, 1, 0.5) end)
+    -- Refresh button (left of the kit's close cross, in the title bar)
+    local refresh = K.Button(f, C_CYAN .. "Refresh|r", 70)
+    refresh:SetHeight(18)
+    refresh:SetPoint("TOPRIGHT", -36, -7)
     refresh:SetScript("OnClick", function()
         if RequestRaidInfo then RequestRaidInfo() end
         local Events = VPT._modules["Events"]
@@ -891,17 +844,10 @@ local function CreatePanel()
     end)
 
     -- Save Now button — pops a confirm then does /reload to flush data to disk.
-    local saveBtn = CreateFrame("Button", nil, f, "BackdropTemplate")
-    saveBtn:SetSize(90, 18)
+    local saveBtn = K.Button(f, C_GREEN .. "Save (/reload)|r", 90)
+    saveBtn:SetHeight(18)
     saveBtn:SetPoint("RIGHT", refresh, "LEFT", -6, 0)
-    VPT.CreateBackdrop(saveBtn, 0.85)
-    saveBtn:SetBackdropBorderColor(0.10, 0.80, 0.35, 0.7)
-    local st = saveBtn:CreateFontString(nil, "OVERLAY")
-    VPT.SetFont(st, 10, "OUTLINE")
-    st:SetPoint("CENTER")
-    st:SetText(C_GREEN .. "Save (/reload)|r")
-    saveBtn:SetScript("OnEnter", function(s)
-        s:SetBackdropBorderColor(0.10, 0.80, 0.35, 1)
+    saveBtn:HookScript("OnEnter", function(s)
         GameTooltip:SetOwner(s, "ANCHOR_BOTTOM")
         GameTooltip:SetText("Save to Disk")
         GameTooltip:AddLine("Triggers /reload — flushes all in-memory", 0.85, 0.85, 0.85, true)
@@ -909,16 +855,15 @@ local function CreatePanel()
         GameTooltip:AddLine("permanently. Takes ~1-2 seconds.", 0.85, 0.85, 0.85, true)
         GameTooltip:Show()
     end)
-    saveBtn:SetScript("OnLeave", function(s)
-        s:SetBackdropBorderColor(0.10, 0.80, 0.35, 0.7)
+    saveBtn:HookScript("OnLeave", function()
         GameTooltip:Hide()
     end)
     saveBtn:SetScript("OnClick", VPT.SaveNow)
 
     -- Filter / search row (between header and scroll list)
     local filterBar = CreateFrame("Frame", nil, f)
-    filterBar:SetPoint("TOPLEFT", 10, -32)
-    filterBar:SetPoint("TOPRIGHT", -28, -32)
+    filterBar:SetPoint("TOPLEFT", 10, -(f.top + 4))   -- under the kit's title bar
+    filterBar:SetPoint("TOPRIGHT", -28, -(f.top + 4))
     filterBar:SetHeight(22)
     f.filterBar = filterBar
 
@@ -929,14 +874,13 @@ local function CreatePanel()
     searchLbl:SetText(C_DIM .. "Search:|r")
 
     -- Search EditBox (free-text name / leader / btag substring match)
-    local searchBox = CreateFrame("EditBox", nil, filterBar, "BackdropTemplate")
+    local searchBox = CreateFrame("EditBox", nil, filterBar)
     searchBox:SetSize(180, 18)
     searchBox:SetPoint("LEFT", searchLbl, "RIGHT", 6, 0)
     searchBox:SetFontObject(ChatFontNormal)
     searchBox:SetAutoFocus(false)
-    VPT.CreateBackdrop(searchBox, 0.85)
-    searchBox:SetBackdropBorderColor(0, 0.78, 1, 0.4)
-    searchBox:SetTextInsets(4, 4, 0, 0)
+    K.Field(searchBox, 6)
+    searchBox:SetTextInsets(6, 6, 0, 0)
     searchBox:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     searchBox:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus(); mod:Refresh() end)
     searchBox:SetScript("OnTextChanged", function(self)
@@ -953,21 +897,21 @@ local function CreatePanel()
     end
     local prev = nil
     for _, d in ipairs(diffOrder) do
-        local chip = CreateFrame("Button", nil, filterBar, "BackdropTemplate")
+        local chip = CreateFrame("Button", nil, filterBar)
         chip:SetSize(58, 18)
         if prev then chip:SetPoint("LEFT", prev, "RIGHT", 4, 0)
         else chip:SetPoint("LEFT", searchBox, "RIGHT", 12, 0) end
-        VPT.CreateBackdrop(chip, 0.85)
+        K.Box(chip, K.ROW, K.EDGE, 7)
         local ct = chip:CreateFontString(nil, "OVERLAY")
         VPT.SetFont(ct, 9, "OUTLINE")
         ct:SetPoint("CENTER")
         local function paint()
             if VPT._diffFilter[d] then
                 ct:SetText(ColorForDifficulty(d) .. d .. "|r")
-                chip:SetBackdropBorderColor(0, 0.78, 1, 0.7)
+                K.Recolor(chip, K.SEL, { K.A[1], K.A[2], K.A[3], 0.9 })
             else
                 ct:SetText(C_DIM .. d .. "|r")
-                chip:SetBackdropBorderColor(0.3, 0.3, 0.35, 0.5)
+                K.Recolor(chip, K.ROW, K.EDGE)
             end
         end
         paint()
@@ -980,20 +924,20 @@ local function CreatePanel()
     end
 
     -- Active-only toggle (default off — show all by default)
-    local activeChip = CreateFrame("Button", nil, filterBar, "BackdropTemplate")
+    local activeChip = CreateFrame("Button", nil, filterBar)
     activeChip:SetSize(72, 18)
     activeChip:SetPoint("LEFT", prev, "RIGHT", 8, 0)
-    VPT.CreateBackdrop(activeChip, 0.85)
+    K.Box(activeChip, K.ROW, K.EDGE, 7)
     local at = activeChip:CreateFontString(nil, "OVERLAY")
     VPT.SetFont(at, 9, "OUTLINE")
     at:SetPoint("CENTER")
     local function paintActive()
         if VPT._activeOnly then
             at:SetText(C_GREEN .. "Active only|r")
-            activeChip:SetBackdropBorderColor(0.10, 0.80, 0.35, 0.9)
+            K.Recolor(activeChip, K.SEL, { K.A[1], K.A[2], K.A[3], 0.9 })
         else
             at:SetText(C_DIM .. "Active only|r")
-            activeChip:SetBackdropBorderColor(0.3, 0.3, 0.35, 0.5)
+            K.Recolor(activeChip, K.ROW, K.EDGE)
         end
     end
     paintActive()
@@ -1004,8 +948,8 @@ local function CreatePanel()
     end)
 
     -- Scroll frame for lockout list
-    local scroll = CreateFrame("ScrollFrame", "VoidPugScroll", f, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 10, -58)
+    local scroll = K.Scroll(f, "VoidPugScroll")   -- the kit's scroll box
+    scroll:SetPoint("TOPLEFT", 10, -(f.top + 30))
     scroll:SetPoint("BOTTOMRIGHT", -28, 32)
     f.scroll = scroll
 
@@ -1127,11 +1071,8 @@ function mod:Refresh()
         row._leader:SetText(starsPrefix .. C_DIM .. "lead: |r" .. C_WHITE ..
             (entry.leader or "?") .. "|r")
 
-        if isExpired then
-            row:SetBackdropBorderColor(0.4, 0.4, 0.45, 0.4)
-        else
-            row:SetBackdropBorderColor(0, 0.78, 1, 0.25)
-        end
+        row._expired = isExpired and true or false
+        K.Recolor(row, nil, isExpired and { K.DIM[1], K.DIM[2], K.DIM[3], 0.2 } or K.EDGE)
         row:Show()
         y = y - ROW_H - 2
 

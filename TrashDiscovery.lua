@@ -20,6 +20,7 @@
 local _, scoutNS = ...
 if scoutNS.scoutOff == true then return end   -- VoidScout Parts.lua: the Scout part (scores, fight recording) is off
 local _, ns = ...   -- ns.Move (VoidMove.lua)
+local K = ns.Kit    -- the Void look (VoidKit.lua)
 VoidScout = VoidScout or {}
 local mod = {}
 VoidScout.TrashDiscovery = mod
@@ -376,7 +377,7 @@ end
 local popup
 local function build_popup()
     if popup then return popup end
-    popup = CreateFrame("Frame", "VoidScoutPriorityPopup", UIParent, "BasicFrameTemplate")
+    popup = CreateFrame("Frame", "VoidScoutPriorityPopup", UIParent)
     popup:SetSize(640, 460)
     popup:SetPoint("CENTER")
     popup:SetFrameStrata("DIALOG")
@@ -386,33 +387,48 @@ local function build_popup()
     popup:SetScript("OnDragStart", popup.StartMoving)
     popup:SetScript("OnDragStop", popup.StopMovingOrSizing)
     ns.Move(popup, { db = function() return VoidScoutDB end, key = "priority" })   -- drag + kept after a restart (VoidMove.lua)
-    popup.TitleText:SetText("VoidScout — Priority Interrupt Candidates")
+    K.Window(popup, { title = K.ICE .. "VoidScout|r — Priority Interrupt Candidates" })   -- the Void window (kit)
+    popup.TitleText = popup.title   -- the old template's name for it
 
     local hint = popup:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    hint:SetPoint("TOPLEFT", popup, "TOPLEFT", 12, -28)
+    hint:SetPoint("TOPLEFT", popup, "TOPLEFT", 12, -(popup.top + 8))
     hint:SetText("Click in the box, Ctrl+A, Ctrl+C, then paste into KickRotation.lua")
     hint:SetJustifyH("LEFT")
 
-    local scroll = CreateFrame("ScrollFrame", nil, popup, "InputScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", popup, "TOPLEFT", 12, -52)
+    -- the kit's scroll box with a multi-line edit box in the kit's input field (2027-01-01, was Blizzard's input
+    -- scroll frame template)
+    local scroll = K.Scroll(popup)
+    scroll:SetPoint("TOPLEFT", popup, "TOPLEFT", 12, -(popup.top + 30))
     scroll:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -32, 38)
-    scroll.CharCount:Hide()
-    scroll.EditBox:SetFontObject("GameFontHighlight")
-    scroll.EditBox:SetMaxLetters(50000)
-    scroll.EditBox:SetAutoFocus(false)
-    popup._edit = scroll.EditBox
+    K.Box(scroll, K.FIELD, K.EDGE, 6)
+    local edit = CreateFrame("EditBox", nil, scroll)
+    edit:SetMultiLine(true)
+    edit:SetAutoFocus(false)
+    edit:SetFontObject("GameFontHighlight")
+    edit:SetMaxLetters(50000)
+    edit:SetTextInsets(6, 6, 6, 6)
+    edit:SetWidth(596)   -- the scroll box's width (640 - 12 - 32)
+    edit:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
+    -- the box follows the cursor (the game's own helpers, in both games; Codex 01-01): the per-frame check runs only
+    -- while you type in it
+    edit.cursorOffset, edit.cursorHeight = 0, 0
+    edit:SetScript("OnCursorChanged", ScrollingEdit_OnCursorChanged)
+    edit:SetScript("OnTextChanged", function(s) ScrollingEdit_OnTextChanged(s, scroll) end)
+    edit:SetScript("OnEditFocusGained", function(s)
+        s:SetScript("OnUpdate", function(e, el) ScrollingEdit_OnUpdate(e, el, scroll) end)
+    end)
+    edit:SetScript("OnEditFocusLost", function(s) s:SetScript("OnUpdate", nil) end)
+    scroll:SetScrollChild(edit)
+    scroll:EnableMouse(true)   -- a click below the text still lands in the box
+    scroll:SetScript("OnMouseDown", function() edit:SetFocus() end)
+    scroll.EditBox = edit   -- the old template's name for it
+    popup._edit = edit
 
-    local refresh = CreateFrame("Button", nil, popup, "UIPanelButtonTemplate")
-    refresh:SetSize(120, 22)
+    local refresh = K.Button(popup, "Refresh", 120, function() mod:ShowPriorityPopup() end)
     refresh:SetPoint("BOTTOMLEFT", popup, "BOTTOMLEFT", 12, 10)
-    refresh:SetText("Refresh")
-    refresh:SetScript("OnClick", function() mod:ShowPriorityPopup() end)
 
-    local close = CreateFrame("Button", nil, popup, "UIPanelButtonTemplate")
-    close:SetSize(100, 22)
+    local close = K.Button(popup, "Close", 100, function() popup:Hide() end)
     close:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -12, 10)
-    close:SetText("Close")
-    close:SetScript("OnClick", function() popup:Hide() end)
 
     local status = popup:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     status:SetPoint("BOTTOM", popup, "BOTTOM", 0, 14)

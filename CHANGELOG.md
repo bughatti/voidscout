@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.0 — 2027-01-01
+
+- **One look everywhere:** the calendar (and its event windows), the raid pug window, the LFG board with List me and Replies, the consent dialogs, the role picker and the player cards all have the same rounded navy Void look now, with slim scroll bars.
+
 ## 0.40.1 — 2027-01-01
 
 - **Hide the Void hub button if you like:** Alt + click it. To bring it back, type `/vhub button` (on WoW Forever, `/vhub` opens the hub window, which has a Show minimap button switch at the top).
