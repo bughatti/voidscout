@@ -80,72 +80,78 @@ end
 -- The public Void addons (CurseForge's list: tools/cmd/upload-curseforge). games: f = Forever, r = retail.
 -- Group = the VoidHub drawer's groups. Private addons are never listed.
 ----------------------------------------------------------------------
-local GROUPS = { "Questing and travel", "Gear and gold", "Professions", "Combat", "Dungeons and raids", "PvP and groups", "Other" }
+-- one category per grouping (the six decided 2026-12-20; the user 12-26: "put like things together"):
+-- VoidMap, VoidLayer, VoidBags, VoidBars, VoidHonor, VoidScout (12-31: VoidScout is group 6; RaidTools, Reader and Chat sit
+-- there too until they get a grouping of their own; Cheat sheets are part of VoidMap)
+local GROUPS = { "Questing and travel", "Layers and gathering", "Bags, gold and professions", "Combat", "PvP", "Groups and raids" }
 local ADDONS = {
+    { name = "VoidMap",        label = "Map & quests",  group = 1, games = "fr", cf = 1789971, icon = "Interface\\Icons\\INV_Misc_Map02",
+      desc = "The world map, the quest guide, the GPS and the dungeon guide in one addon (VoidMap 0.5). Each is a tab of its window; turn parts on or off on its Home tab." },
     -- part of VoidMap from VoidQuest 1.0 (the stub; hostFrom)
     { name = "VoidQuest",      label = "Quests",        group = 1, games = "fr", cf = 1786400, addon = "VoidMap", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_Book_08",
       desc = "Quest helper: what you can do now, a quest book of every quest, where each one starts and what it needs first. Part of VoidMap." },
     -- part of VoidMap from VoidGPS 2.0 (the stub; hostFrom): its state, version and switch are VoidMap's then
     { name = "VoidGPS",        label = "GPS",           group = 1, games = "fr", cf = 1789975, addon = "VoidMap", hostFrom = 2, icon = "Interface\\Icons\\INV_Misc_Map_01",
       desc = "Type a place, an NPC or a service: a route along roads, flight paths, boats and zeppelins. Part of VoidMap." },
-    { name = "VoidMap",        label = "World map",     group = 1, games = "fr", cf = 1789971, icon = "Interface\\Icons\\INV_Misc_Map02",
-      desc = "The world map, the quest guide, the GPS and the dungeon guide in one addon (VoidMap 0.5). Each is a tab of its window; turn parts on or off on its Home tab." },
-    { name = "VoidLayer",      label = "Layers",        group = 1, games = "fr", cf = 1794524, icon = "Interface\\Icons\\Spell_Arcane_PortalDalaran",
+    { name = "VoidLayer",      label = "Layers",        group = 2, games = "fr", cf = 1794524, icon = "Interface\\Icons\\Spell_Arcane_PortalDalaran",
       desc = "Layer hop and finder (WoW Forever), gathering nodes and treasures in one addon (VoidLayer 0.7). Turn each part on or off on its Parts page." },
     -- part of VoidLayer from VoidSweep 1.0 (the stub; hostFrom): its state, version and switch are VoidLayer's then (12-30)
-    { name = "VoidSweep",      label = "Map radar",     group = 1, games = "fr", cf = 1731000, addon = "VoidLayer", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_Spyglass_03",
+    { name = "VoidSweep",      label = "Map radar",     group = 2, games = "fr", cf = 1731000, addon = "VoidLayer", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_Spyglass_03",
       desc = "Rares, chests and campfires around you, seen by you and every Void player. Part of VoidLayer." },
-    { name = "VoidGear",       label = "Gear",          group = 2, games = "fr", cf = 1774945, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\INV_Chest_Plate16",
-      desc = "Your upgrades and where to get them." },
-    { name = "VoidBags",       label = "Bags",          group = 2, games = "fr", cf = 1545029, icon = "Interface\\Icons\\INV_Misc_Bag_08",
-      desc = "Bags that sort themselves, gold per hour, sell junk and repair in one click." },
-    { name = "VoidAH",         label = "Auction House", group = 2, games = "fr", cf = 1545033, icon = "Interface\\Icons\\INV_Misc_Coin_01",
-      desc = "A full Auction House: sell fast or for the best price, and warnings for bait listings." },
-    { name = "VoidProf",       label = "Professions",   group = 3, games = "fr", cf = 1782704, icon = "Interface\\Icons\\Trade_BlackSmithing",
-      desc = "The cheapest way to level a profession, from what your characters already have." },
-    -- not on CurseForge yet (cf = nil): listed only where it's installed
-    { name = "VoidCraft",      label = "Crafting",      group = 3, games = "f",  cf = nil, icon = "Interface\\Icons\\Trade_Engraving",
-      desc = "Crafting between two players: who offers crafting in Trade chat, and every recipe you know." },
+    { name = "VoidBags",       label = "Bags",          group = 3, games = "fr", cf = 1545029, icon = "Interface\\Icons\\INV_Misc_Bag_08",
+      desc = "Bags, the Auction House, professions and crafting in one addon (VoidBags 1.11). Turn each part on or off in its settings." },
+    -- part of VoidBags from VoidAH 2.0 / VoidProf 2.0 / VoidCraft 1.0 (the stubs; hostFrom): their state, version and switch
+    -- are VoidBags' then (12-31: the bags grouping had shipped without these, so the hub still showed the stubs)
+    { name = "VoidAH",         label = "Auction House", group = 3, games = "fr", cf = 1545033, addon = "VoidBags", hostFrom = 2, icon = "Interface\\Icons\\INV_Misc_Coin_01",
+      desc = "A full Auction House: sell fast or for the best price, and warnings for bait listings. Part of VoidBags." },
+    { name = "VoidProf",       label = "Professions",   group = 3, games = "fr", cf = 1782704, addon = "VoidBags", hostFrom = 2, icon = "Interface\\Icons\\Trade_BlackSmithing",
+      desc = "The cheapest way to level a profession, from what your characters already have. Part of VoidBags." },
+    -- never on CurseForge (cf = nil): listed only where it's installed
+    { name = "VoidCraft",      label = "Crafting",      group = 3, games = "f",  cf = nil, addon = "VoidBags", hostFrom = 1, icon = "Interface\\Icons\\Trade_Engraving",
+      desc = "Crafting between two players: who offers crafting in Trade chat, and every recipe you know. Part of VoidBags." },
     -- part of VoidLayer from VoidGather 1.0 (the stub; hostFrom), 12-30
-    { name = "VoidGather",     label = "Gathering",     group = 3, games = "fr", cf = 1730949, addon = "VoidLayer", hostFrom = 1, icon = "Interface\\Icons\\Trade_Herbalism",
+    { name = "VoidGather",     label = "Gathering",     group = 2, games = "fr", cf = 1730949, addon = "VoidLayer", hostFrom = 1, icon = "Interface\\Icons\\Trade_Herbalism",
       desc = "Every ore, herb and skinning spot on your map, shared between players. Part of VoidLayer." },
     { name = "VoidBars",       label = "Bars & combat", group = 4, games = "fr", cf = 1773764, icon = "Interface\\Icons\\INV_Misc_Gear_01",
       desc = "Action bars, party & raid frames, nameplates, a one-button rotation and gear in one addon (VoidBars 2.0). Turn each part on or off on its Home page." },
-    { name = "VoidSequencer",  label = "Sequencer",     group = 4, games = "fr", cf = 1773743, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\Ability_Rogue_Sprint",
+    { name = "VoidGear",       label = "Gear",          group = 4, games = "fr", cf = 1774945, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\INV_Chest_Plate16",
+      desc = "Your upgrades and where to get them." },
+    { name = "VoidSequencer",  label = "Rotation key",  group = 4, games = "fr", cf = 1773743, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\Ability_Rogue_Sprint",
       desc = "One-button rotations for every spec." },
     { name = "VoidPlates",     label = "Nameplates",    group = 4, games = "fr", cf = 1766749, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\Ability_Hunter_MarkedForDeath",
       desc = "Clean nameplates: who is casting, what to kick." },
-    { name = "VoidFrames",     label = "Party frames",  group = 4, games = "fr", cf = 1770185, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\Spell_Holy_PrayerOfHealing",
+    { name = "VoidFrames",     label = "Party & raid frames",  group = 4, games = "fr", cf = 1770185, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\Spell_Holy_PrayerOfHealing",
       desc = "Party and raid frames with click casting built in." },
     -- addon: the tab is part of that addon (12-02: the dungeon guide moved into VoidMap 0.4.0); its pages and quick
     -- switches keep the name "VoidDungeon", whether it's installed / on and the version are VoidMap's
-    { name = "VoidDungeon",    label = "Dungeons",      group = 5, games = "f",  cf = 1789971, addon = "VoidMap", icon = "Interface\\Icons\\INV_Misc_Key_10",
+    { name = "VoidDungeon",    label = "Dungeons",      group = 1, games = "f",  cf = 1789971, addon = "VoidMap", icon = "Interface\\Icons\\INV_Misc_Key_10",
       desc = "Every dungeon: maps, quests, boss loot and where the entrance is. Part of VoidMap." },
-    { name = "VoidCheatSheet", label = "Cheat sheets",  group = 5, games = "r",  cf = 1512422, icon = "Interface\\Icons\\INV_Scroll_03",
-      desc = "Cheat sheets for every raid and Mythic+ dungeon, popping up on pull." },
-    { name = "VoidRaidTools",  label = "Raid tools",    group = 5, games = "r",  cf = 1570320, icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01",
-      desc = "Kick rotations, tank swaps and boss helpers." },
-    { name = "VoidRaidToolsReader", label = "VRT reader", group = 5, games = "r", cf = 1570328, icon = "Interface\\Icons\\INV_Scroll_05",
-      desc = "Records boss events so Raid tools' alerts know what really happens." },
-    -- part of VoidScout from VoidPug 1.0 (the stub; hostFrom): its state, version and switch are VoidScout's then (12-31)
-    { name = "VoidPug",        label = "Pug tracker",   group = 5, games = "fr", cf = 1544051, addon = "VoidScout", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
-      desc = "Pug raid lockouts, and never lose a good pug leader. Part of VoidScout." },
+    -- part of VoidMap from VoidCheatSheet 3.0 (the stub; hostFrom), 12-31
+    { name = "VoidCheatSheet", label = "Cheat sheets",  group = 1, games = "r",  cf = 1512422, addon = "VoidMap", hostFrom = 3, icon = "Interface\\Icons\\INV_Scroll_03",
+      desc = "Cheat sheets for every raid and Mythic+ dungeon, popping up on pull. Part of VoidMap." },
     -- not on CurseForge yet (cf = nil): listed only where it's installed
-    { name = "VoidHonor",      label = "PvP rank",      group = 6, games = "f",  cf = 1835587,    icon = "Interface\\Icons\\INV_BannerPVP_02",
+    { name = "VoidHonor",      label = "PvP rank",      group = 5, games = "f",  cf = 1835587,    icon = "Interface\\Icons\\INV_BannerPVP_02",
       desc = "Your PvP rank, this week's Rank Points cap, the Field of Honor weeklies, what every battleground really gave, and world PvP: enemies nearby, who killed you, sightings shared with your side." },
     -- foldedInto: moved into that addon (11-27); its tab hides while that one is running
-    { name = "VoidBounty",     label = "Bounties",      group = 6, games = "f",  cf = 1798589, foldedInto = "VoidHonor", icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01",
+    { name = "VoidBounty",     label = "Bounties",      group = 5, games = "f",  cf = 1798589, foldedInto = "VoidHonor", icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01",
       desc = "World PvP: enemy players nearby, who killed you, and bounty writs." },
     { name = "VoidScout",      label = "Scout",         group = 6, games = "fr", cf = 1586298, icon = "Interface\\Icons\\INV_Misc_Spyglass_02",
       desc = "Player and group scores, the LFG board (WoW Forever), the Void calendar and pug raids in one addon (VoidScout 0.38). Turn each part on or off with Parts... in the Void minimap panel." },
     -- part of VoidScout from VoidLFG 1.0 (the stub; hostFrom), 12-31
     { name = "VoidLFG",        label = "Group finder",  group = 6, games = "f",  cf = 1870933, addon = "VoidScout", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
       desc = "Every LFG post and Group Finder listing on one board, with where each player is. Part of VoidScout." },
-    { name = "VoidChat",       label = "Chat",          group = 7, games = "fr", cf = 1814123, icon = "Interface\\Icons\\INV_Letter_15",
-      desc = "Chat, cleaned up." },
     -- part of VoidScout from VoidCalendar 1.0 (the stub; hostFrom), 12-31
-    { name = "VoidCalendar",   label = "Calendar",      group = 7, games = "fr", cf = 1553454, addon = "VoidScout", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_PocketWatch_01",
+    { name = "VoidCalendar",   label = "Calendar",      group = 6, games = "fr", cf = 1553454, addon = "VoidScout", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_PocketWatch_01",
       desc = "A calendar that shows every event in your own time zone. Part of VoidScout." },
+    -- part of VoidScout from VoidPug 1.0 (the stub; hostFrom): its state, version and switch are VoidScout's then (12-31)
+    { name = "VoidPug",        label = "Pug tracker",   group = 6, games = "fr", cf = 1544051, addon = "VoidScout", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
+      desc = "Pug raid lockouts, and never lose a good pug leader. Part of VoidScout." },
+    { name = "VoidChat",       label = "Chat",          group = 6, games = "fr", cf = 1814123, icon = "Interface\\Icons\\INV_Letter_15",
+      desc = "Chat, cleaned up." },
+    { name = "VoidRaidTools",  label = "Raid tools",    group = 6, games = "r",  cf = 1570320, icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01",
+      desc = "Kick rotations, tank swaps and boss helpers." },
+    { name = "VoidRaidToolsReader", label = "VRT reader", group = 6, games = "r", cf = 1570328, icon = "Interface\\Icons\\INV_Scroll_05",
+      desc = "Records boss events so Raid tools' alerts know what really happens." },
 }
 
 local function forThisGame(a) return a.games:find(FOREVER and "f" or "r", 1, true) ~= nil end

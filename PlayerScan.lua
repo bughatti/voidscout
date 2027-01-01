@@ -34,6 +34,7 @@ VoidScout.PlayerScan = VoidScout.PlayerScan or {}
 local PlayerScan = VoidScout.PlayerScan
 
 local DEBUG = false   -- toggle via /vs scan debug
+local PLAYER_KEEP_DAYS = 30   -- players not seen for this long are dropped at login (= the uploader's profileMaxAgeDays)
 
 -- ============================================================
 -- Combat / instance pause state
@@ -468,6 +469,20 @@ local function InitDB()
         if migrated_players > 0 then
             print(("|cff00c7ffVoidScout|r migrated %d players from standalone VoidScan addon"):format(migrated_players))
         end
+    end
+    -- (last, after the VoidScan import above: Astra 12-31)
+    -- Keep only players seen in the last 30 days (2026-12-31: nothing was ever removed; 15,217 profiles, 14,937 of them
+    -- older than that, held ~260 MB of memory on the retail DK and a 32 MB file the uploader re-read every 5 minutes).
+    -- The uploader never sends a player older than this (voidscout-uploader profileMaxAgeDays = 30), so nothing that
+    -- would still reach voidscout.io goes; a player you meet again is captured fresh. Once per login, no message.
+    do
+        local cutoff = time() - PLAYER_KEEP_DAYS * 86400
+        local gone = 0
+        for guid, rec in pairs(d.players) do
+            local seen = type(rec) == "table" and (tonumber(rec.last_seen) or tonumber(rec.first_seen)) or nil
+            if not seen or seen < cutoff then d.players[guid] = nil; gone = gone + 1 end
+        end
+        d.stats.pruned_old = (d.stats.pruned_old or 0) + gone
     end
 end
 
@@ -1624,8 +1639,7 @@ function PlayerScan:Init()
     -- shipped data is in memory. Bundle ships in the addon: no HTTP fetch,
     -- no SavedVar merge, just `require`-style load.
     if _G.VoidScoutBundle and _G.VoidScoutBundle.players then
-        local n = 0
-        for _ in pairs(_G.VoidScoutBundle.players) do n = n + 1 end
+        local n = _G.VoidScoutBundle.player_count or 0   -- (the compact bundle answers lookups only, 12-31: no walk)
         local genTS = _G.VoidScoutBundle.generated_at or 0
         local genStr = (genTS > 0) and date("%Y-%m-%d", genTS) or "stub"
         local ver = _G.VoidScoutBundle.version or 0

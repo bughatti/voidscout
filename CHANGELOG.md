@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.40.0 — 2026-12-31
+
+- **Far less memory:** about 64 MB instead of 260 MB on retail, and 37 MB instead of 90 MB on WoW Forever. The player scores that ship with the addon are only unpacked for the player you look at, and players you haven't seen for 30 days are forgotten. Scores, tooltips and the LFG panel show exactly what they did.
+- **Void hub laid out by the six groupings:** Questing and travel, Layers and gathering, Bags gold and professions, Combat, PvP, Groups and raids. Each opens on its main addon, and Shift + right-click on the hub button lists the main addons with what each one includes.
+
 ## 0.39.0 — 2026-12-31
 
 - **Pug raids works on WoW Forever.** A Forever raid locks you to the group that saved you (for the week; Zul'Gurub and Ruins of Ahn'Qiraj for 3 days), so Pug raids now records Forever raid pugs too: the leader, the roster, boss kills and when the lockout resets. Its window sorts them as 40, 20 and 10 Player. Turn it on: Void minimap button, VoidScout, Parts...
